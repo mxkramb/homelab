@@ -66,7 +66,7 @@ tools/wz pre-commit run --all-files
 
 ## Ansible
 
-Prepare the nodes and install k3s: `tools/ansible-run ansible-playbook ansible/site.yml`, check them: `ansible/verify.yml`, delete the cluster: `ansible/reset.yml`. Details in [ansible/README.md](ansible/README.md).
+Prepare the nodes and install k3s: `tools/ansible-run ansible-playbook ansible/site.yml`, check them: `ansible/verify.yml`, roll out a push without waiting for Argo CD's poll: `ansible/argocd-refresh.yml`, delete the cluster: `ansible/reset.yml`. Details in [ansible/README.md](ansible/README.md).
 
 ## Tools
 

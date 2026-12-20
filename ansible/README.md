@@ -5,8 +5,9 @@ Stage 2: prepare the nodes and install k3s. Later also the one-time Argo CD boot
 Runs in the tool container through `tools/ansible-run`, which resolves the nodes' mDNS names (`pi5.local`) on the host; the container cannot. The admin key and pinned host keys come from `.secrets/ssh/` (git-ignored), the private inventory from `../homelab-private`.
 
 ```bash
-tools/ansible-run ansible-playbook ansible/site.yml        # node base and k3s, idempotent
+tools/ansible-run ansible-playbook ansible/site.yml        # node base, k3s and the Argo CD bootstrap, idempotent
 tools/ansible-run ansible-playbook ansible/verify.yml      # checks only, changes nothing
+tools/ansible-run ansible-playbook ansible/argocd-refresh.yml -e revision=$(git rev-parse HEAD)  # after a push: Argo CD fetches now, waits for that commit
 tools/ansible-run ansible-playbook ansible/acceptance.yml  # hardware test, 2 hours (-e acceptance_seconds=300 for a quick run)
 tools/ansible-run ansible-playbook ansible/reset.yml -e reset_confirm=pi5  # deletes the cluster, node base stays
 tools/ansible-run ansible pi5 -b -a 'kubectl get pods -A'  # kubectl runs on the node

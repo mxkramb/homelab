@@ -1,0 +1,29 @@
+# Make Argo CD fetch Git now instead of at its next poll (every 3 minutes), then wait
+# until every app is synced and healthy and the root app runs the given commit.
+# The node is not reachable from the internet, so a GitHub webhook is no option.
+#   tools/ansible-run ansible-playbook ansible/argocd-refresh.yml -e revision=$(git rev-parse HEAD)
+- name: Refresh Argo CD
+  hosts: server
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Ask every app to re-read Git now
+      ansible.builtin.command: kubectl annotate applications -n argocd --all argocd.argoproj.io/refresh=hard --overwrite
+      changed_when: true
+
+    - name: Wait until all apps are synced and healthy{{ ' at ' ~ revision[:7] if revision is defined else '' }}
+      ansible.builtin.shell: >-
+        set -o pipefail;
+        {% if revision is defined %}
+        [ "$(kubectl get application -n argocd root -o jsonpath='{.status.sync.revision}')" = "{{ revision }}" ] &&
+        {% endif %}
+        ! kubectl get applications -n argocd
+        -o jsonpath='{range .items[*]}{.status.sync.status} {.status.health.status}{"\n"}{end}'
+        | grep -v -x 'Synced Healthy'
+      args:
+        executable: /bin/bash
+      register: argocd_refresh_state
+      until: argocd_refresh_state.rc == 0
+      retries: 36
+      delay: 5
+      changed_when: false
