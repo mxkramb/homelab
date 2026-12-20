@@ -7,6 +7,9 @@ global:
     tag: v3.6.6@sha256:f9e5538c04b2939ba54b4b880af4eeefd5cd8a87b4c64c8eb7bafb2e7fa057dc
 
 configs:
+  params:
+    # At most two manifest builds at once; spares memory on the Pi
+    reposerver.parallelism.limit: 2
   cm:
     # KSOPS runs as a kustomize exec plugin
     kustomize.buildOptions: --enable-alpha-plugins --enable-exec
