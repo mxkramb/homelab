@@ -27,7 +27,7 @@ As of: 2026-12-20
 
 ## Next step
 
-1. Deploy key rotation to P-384 (ADR 0010): new keys are already in the two SOPS files under `gitops/platform/argocd/repos/` (uncommitted on purpose), public parts in `.secrets/deploy-*.pub`. Order: owner adds both public keys at GitHub as read-only deploy keys, then commit and push, wait for Argo CD to sync, check `verify.yml` and a fresh fetch, then the owner deletes the old Ed25519 deploy keys. Pushing before GitHub knows the keys cuts Argo CD off from Git.
+1. Owner: delete the old Ed25519 deploy keys at GitHub (both repos). The P-384 deploy keys are live since commit `a7bbbc8` (tested against GitHub before the push, Argo CD fetches both repos after a hard refresh, verify 29/29). `.secrets/deploy-*.pub` can then be deleted.
 2. Owner: store `.secrets/ssh/homelab_ecdsa384` in KeePass and remove the old Ed25519 admin key there.
 3. Rest of step 4: CI workflow, Renovate config, docs.
 4. Ad-hoc commands on a node: `tools/ansible-run ansible pi5 -b -m shell -a '<command>'`, kubectl the same way (see `ansible/README.md`).
