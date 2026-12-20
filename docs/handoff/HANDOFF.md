@@ -8,7 +8,7 @@ As of: 2026-12-20
 - Phase 3, step 0 (repo foundation) is done: docs, ADRs 0001–0009, tool container, pre-commit, SOPS with post-quantum age.
 - Repo content translated to English (owner decision 2026-12-20).
 - Remotes set (`origin` on GitHub, both repos private for now). Pushed to `main` on 2026-12-20.
-- Step 1 built and tested against an image file (not yet on hardware): `bootstrap/raspberry-pi/` with host wrapper `flash`, play `flash.yml`, `write-disk.sh`, templates, `MANUAL.md`, tests. Findings from the image are in the implementation plan, step 1.
+- Step 1: the Pi 5 NVMe (128 GB) was flashed on 2026-12-20 and checked read-only (64 GiB system, 54 GiB scratch, boot files in place); first boot on the Pi 5 still pending. Built from `bootstrap/raspberry-pi/` with host wrapper `flash`, play `flash.yml`, `write-disk.sh`, templates, `MANUAL.md`, tests. Findings from the image are in the implementation plan, step 1.
 - The detailed history up to 2026-12-20 and everything private live in the private repo `../homelab-private` (`docs/handoff/`).
 
 ## Important for the next session
@@ -23,6 +23,6 @@ As of: 2026-12-20
 ## Next step
 
 1. Owner: copy `.secrets/ssh/homelab_ed25519` (admin SSH key, ed25519, no passphrase) into KeePass. Its public key is in `../homelab-private/ansible/inventory/group_vars/all.yml`.
-2. Flash the real NVMe (`bootstrap/raspberry-pi/flash pi5 …`), first boot on the Pi 5, check SSH and `cloud-init status`.
+2. Owner: NVMe into the N16, power on the Pi 5. Then check SSH (`admin@pi5` with the key from `.secrets/ssh/`), `cloud-init status`, `lsblk -f`. If it does not boot from NVMe: EEPROM `BOOT_ORDER`, see `bootstrap/raspberry-pi/MANUAL.md`, section 5.
 3. SSH from the tool container works (nss_wrapper entrypoint); the admin key is at `/repo/.secrets/ssh/` there.
-4. Commit and push only with the owner's approval.
+4. Commit and push once a package is done and checked for private data; making a repo public only with the owner's approval.

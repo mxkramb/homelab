@@ -160,3 +160,7 @@ Raspberry Pi Imager writes the image, then the same layout and boot files by han
 - Decide on the tool for the VM (Crossplane, OpenTofu or Ansible), see requirements.md section 16.
 - VM with cloud-init, then the same Ansible roles as the Pis (without Pi roles), k3s as agent.
 - Pass through the iGPU, Node Feature Discovery and Intel GPU device plugin.
+
+## Idea (not planned): agent-driven remediation
+
+Alerts (for example "system partition full within 7 days") go to a coding agent instead of only to Telegram. The agent reads metrics and logs, opens a pull request with the fix (for example a new partition size rule plus the runbook step), CI tests it, the **owner** reviews and merges, Argo CD rolls it out. The agent gets read access to monitoring and write access only via pull requests, never directly to the cluster. Decided later, after step 11.
