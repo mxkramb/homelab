@@ -1,0 +1,6 @@
+base_packages:
+  - unattended-upgrades
+  - smartmontools  # disk health (smartctl-exporter later)
+  - nvme-cli
+  - fio            # acceptance test
+  - stress-ng      # acceptance test

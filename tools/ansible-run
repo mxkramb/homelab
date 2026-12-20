@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Runs an Ansible command in the tool container, e.g.
+#   tools/ansible-run ansible-playbook ansible/site.yml
+# The container cannot resolve mDNS names (pi5.local), so they are resolved here on the
+# host and passed in with --add-host. Hosts come from ansible/inventory/hosts.yml.
+set -euo pipefail
+repo="$(cd "$(dirname "$0")/.." && pwd)"
+args=()
+for h in $(awk '/^ *hosts:$/ {f = 1; next} f && /^ +[a-z0-9-]+:$/ {gsub(/[ :]/, ""); print}' "$repo/ansible/inventory/hosts.yml"); do
+  ip=$(getent ahostsv4 "$h.local" | awk 'NR == 1 {print $1}') || true
+  if [ -n "$ip" ]; then args+=("--add-host=$h.local:$ip"); else echo "note: $h.local not found on the network" >&2; fi
+done
+cd "$repo"
+WZ_DOCKER_ARGS="${WZ_DOCKER_ARGS:-} ${args[*]}" exec tools/wz "$@"

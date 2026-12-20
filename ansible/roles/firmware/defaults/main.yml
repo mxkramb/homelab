@@ -1,0 +1,2 @@
+# NVMe first, then SD card, then USB, then repeat (52Pi N16 wiki, architecture)
+firmware_boot_order: "0xf416"

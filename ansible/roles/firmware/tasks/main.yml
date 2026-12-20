@@ -1,0 +1,28 @@
+# Bootloader EEPROM: latest release from the installed rpi-eeprom package and the
+# boot order from the defaults. Takes effect after a reboot.
+- name: Read the bootloader state
+  ansible.builtin.command: rpi-eeprom-update
+  register: firmware_state
+  changed_when: false
+  failed_when: firmware_state.rc not in [0, 1]
+
+- name: Read the bootloader configuration
+  ansible.builtin.command: rpi-eeprom-config
+  register: firmware_config
+  changed_when: false
+
+- name: Update the bootloader and set the boot order
+  when: >-
+    'UPDATE PENDING' not in firmware_state.stdout and
+    ('UPDATE AVAILABLE' in firmware_state.stdout or
+     ('BOOT_ORDER=' ~ firmware_boot_order) not in firmware_config.stdout_lines)
+  block:
+    - name: Write the new bootloader configuration
+      ansible.builtin.copy:
+        dest: /var/tmp/bootloader.conf
+        content: "{{ firmware_config.stdout | regex_replace('(?m)^BOOT_ORDER=.*$', 'BOOT_ORDER=' ~ firmware_boot_order) }}\n"
+        mode: "0644"
+    - name: Stage the bootloader update
+      ansible.builtin.command: rpi-eeprom-config --apply /var/tmp/bootloader.conf
+      changed_when: true
+      notify: Reboot

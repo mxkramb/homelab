@@ -1,0 +1,61 @@
+# Checks the state of the nodes without changing anything. Extended in every step.
+#   tools/ansible-run ansible-playbook ansible/verify.yml
+- name: Verify node base
+  hosts: raspberry_pi
+  become: true
+  gather_facts: false
+  vars:
+    checks:
+      cloud-init finished cleanly: >-
+        cloud-init status --format json | python3 -c 'import json,sys; d=json.load(sys.stdin); sys.exit(not (d["status"] == "done" and not d["recoverable_errors"] and not d["errors"]))'
+      no failed systemd units: >-
+        test -z "$(systemctl --failed --no-legend)"
+      sshd key-only, post-quantum key exchange only: >-
+        sshd -T | grep -qx 'passwordauthentication no' && sshd -T | grep -qx 'permitrootlogin no' && sshd -T | grep -q '^kexalgorithms mlkem768x25519-sha256,sntrup761x25519-sha512'
+      unattended upgrades for security only: >-
+        [ "$(apt-config dump Unattended-Upgrade::Origins-Pattern | grep -c 'origin=')" = 1 ] && apt-config dump Unattended-Upgrade::Origins-Pattern | grep -q 'codename=${distro_codename}-security,label=Debian-Security'
+      no Wi-Fi password on the boot partition: >-
+        ! grep -qi password /boot/firmware/network-config
+      journal in RAM only: >-
+        journalctl --header 2>/dev/null | grep -q 'File path: /run/log/journal' && test ! -d /var/log/journal/$(cat /etc/machine-id)
+      no rsyslog: >-
+        ! dpkg -s rsyslog >/dev/null 2>&1
+      swap only in zram: >-
+        swapon --noheadings --show=NAME | grep -qx /dev/zram0 && test ! -e /var/swap
+      root mounted with noatime: >-
+        findmnt -no OPTIONS / | grep -q noatime
+      fstrim timer active: >-
+        systemctl is-active -q fstrim.timer
+      memory cgroup on: >-
+        grep -qw memory /sys/fs/cgroup/cgroup.controllers
+      scratch mounted: >-
+        findmnt -no SOURCE,FSTYPE /srv/scratch | grep -q 'ext4'
+      bootloader up to date: >-
+        out=$(rpi-eeprom-update || true); grep -q 'BOOTLOADER: up to date' <<<"$out"
+      boot order NVMe first: >-
+        rpi-eeprom-config | grep -qx 'BOOT_ORDER=0xf416'
+      not throttled: >-
+        vcgencmd get_throttled | grep -qx 'throttled=0x0'
+  tasks:
+    - name: Run the checks
+      ansible.builtin.shell:
+        cmd: "set -o pipefail; {{ item.value }}"
+        executable: /bin/bash
+      loop: >-
+        {{ checks | dict2items }}
+      loop_control:
+        label: "{{ item.key }}"
+      register: >-
+        verify_results
+      changed_when: >-
+        false
+      failed_when: >-
+        false
+
+    - name: Report
+      ansible.builtin.assert:
+        that: failed | length == 0
+        fail_msg: "failed: {{ failed | join(', ') }}"
+        success_msg: "all {{ verify_results.results | length }} checks passed"
+      vars:
+        failed: "{{ verify_results.results | rejectattr('rc', 'equalto', 0) | map(attribute='item.key') | list }}"

@@ -84,9 +84,9 @@ Raspberry Pi Imager writes the image, then the same layout and boot files by han
 
 - Does a factory-new Pi 5 boot straight from the NVMe on the N16? Depending on the firmware it may first need an EEPROM update or `BOOT_ORDER`. If not: boot once from a microSD with Raspberry Pi OS, update the EEPROM and set `BOOT_ORDER=0xf416`, remove the card. The guide describes this as a first-boot step.
 
-## Step 2: Node base
+## Step 2: Node base (done 2026-12-20)
 
-- SSH config entry `pi5` with a dedicated key.
+- Connection: Ansible inventory instead of an SSH config entry (`ansible_host` is the mDNS name, key and pinned host keys from `.secrets/ssh/`); `tools/ansible-run` resolves the mDNS names on the host and hands them to the container.
 - Ansible roles:
   - `base`: packages, time zone, `unattended-upgrades` for security only without reboot, SSH hardening.
   - `cloud-init-seed`: remove the Wi-Fi password from `network-config` on the boot partition (FAT, world-readable) once the node is set up; NetworkManager keeps its own root-only copy.
@@ -96,6 +96,14 @@ Raspberry Pi Imager writes the image, then the same layout and boot files by han
 - `ansible/verify.yml`: checks state and settings (extended in every later step).
 - Acceptance test as a play: a few hours of fio with checksums under CPU load, while watching the kernel log, SMART, temperature and `vcgencmd get_throttled`.
 - Done when: a second Ansible run reports 0 changes, `verify.yml` is green, the acceptance test passed.
+
+Findings on the Pi 5 (2026-12-20), see `ansible/README.md` for the roles:
+
+- The image already keeps the journal in RAM (`Storage=volatile`), mounts `/` with `noatime` and ships no rsyslog; the roles pin this down anyway, so a future image cannot silently change it.
+- The image default for swap is `zram+file` (`rpi-swap`): zram plus a 2 GiB `/var/swap` on the disk for idle pages. Set to `zram` only; the file is removed.
+- Unattended upgrades: the Debian default also installs point releases. The role clears the origins and allows only `trixie-security`.
+- The bootloader was one release behind and booted with `BOOT_ORDER=0xf461` (SD first). Updated, now `0xf416`.
+- First run 9 changes and one reboot, second run 0 changes, `verify.yml` 15 of 15. Acceptance test: passed: 75.6 GB written and 75.2 GB verified by checksum under full CPU load, SoC at most 69.7 °C, NVMe at most 45 °C (warning threshold 80 °C), no throttling, no under-voltage, no SMART or kernel errors.
 
 ## Step 3: k3s
 

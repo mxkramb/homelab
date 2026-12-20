@@ -1,0 +1,13 @@
+# Managed by Ansible (role k3s_prereqs). Partition 3, created at flashing.
+# Transient data only (download cache); StorageClass local-scratch later.
+[Unit]
+Description=scratch partition
+
+[Mount]
+What=/dev/disk/by-label/scratch
+Where={{ k3s_prereqs_scratch_mount }}
+Type=ext4
+Options=noatime,nofail
+
+[Install]
+WantedBy=local-fs.target

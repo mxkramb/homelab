@@ -1,6 +1,12 @@
 admin_user: admin
 timezone: Etc/UTC  # the private inventory may override
 
+# How Ansible reaches the nodes: mDNS name, admin user, key from .secrets/ssh (git-ignored).
+# tools/ansible-run resolves the .local names on the host, the container cannot.
+ansible_host: "{{ inventory_hostname }}.local"
+ansible_user: "{{ admin_user }}"
+ansible_ssh_private_key_file: /secrets/ssh/homelab_ed25519
+
 # Disk layout on flashing (bootstrap/raspberry-pi): the system partition gets this share
 # of the disk within the bounds, the scratch partition the rest. Works for any disk size,
 # e.g. 128 GB -> 64 GiB system + 54 GiB scratch, 1 TB -> 384 GiB + 546 GiB.

@@ -1,0 +1,32 @@
+- name: Read the kernel command line and cgroup controllers
+  ansible.builtin.slurp:
+    src: "{{ item }}"
+  loop:
+    - /proc/cmdline
+    - /sys/fs/cgroup/cgroup.controllers
+  register: k3s_prereqs_kernel
+
+- name: Memory cgroup is on (set at flashing, bootstrap/raspberry-pi)
+  vars:
+    cmdline: "{{ k3s_prereqs_kernel.results[0].content | b64decode }}"
+    controllers: "{{ (k3s_prereqs_kernel.results[1].content | b64decode).split() }}"
+  ansible.builtin.assert:
+    that:
+      - "'cgroup_memory=1' in cmdline"
+      - "'cgroup_enable=memory' in cmdline"
+      - "'memory' in controllers"
+    quiet: true
+
+- name: Mount the scratch partition
+  ansible.builtin.template:
+    src: scratch.mount.j2
+    dest: /etc/systemd/system/{{ k3s_prereqs_scratch_mount | regex_replace('^/', '') | replace('/', '-') }}.mount
+    mode: "0644"
+  register: k3s_prereqs_unit
+
+- name: Enable and start the scratch mount
+  ansible.builtin.systemd_service:
+    name: "{{ k3s_prereqs_scratch_mount | regex_replace('^/', '') | replace('/', '-') }}.mount"
+    enabled: true
+    state: started
+    daemon_reload: "{{ k3s_prereqs_unit.changed }}"

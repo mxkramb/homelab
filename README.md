@@ -4,7 +4,7 @@ A production-grade Kubernetes homelab, fully declarative: GitOps with Argo CD, G
 
 It replaces a Docker Compose setup on a Raspberry Pi 4. The first server is a Raspberry Pi 5; more nodes (the Pi 4, later an x86 VM) join over time.
 
-Status: step 1 of 12 done: the Pi 5 boots from NVMe, set up by cloud-init, reachable via SSH. Next: node base with Ansible (step 2).
+Status: step 2 of 12 done: the Pi 5 boots from NVMe, set up by cloud-init, node base by Ansible (hardening, write reduction, firmware), hardware acceptance test passed. Next: k3s (step 3).
 
 ## Layout
 
@@ -63,6 +63,10 @@ tools/wz pre-commit run --all-files
 
 - `tools/check_sops.py`: allows only post-quantum encrypted SOPS files and no plaintext secrets (ADR 0003). Tests: `tools/wz python3 -I tools/test_check_sops.py`
 - Flashing: `tools/wz bootstrap/raspberry-pi/test_write_disk.sh` (not in pre-commit, needs the image), see [bootstrap/README.md](bootstrap/README.md)
+
+## Ansible
+
+Prepare the nodes: `tools/ansible-run ansible-playbook ansible/site.yml`, check them: `ansible/verify.yml`. Details in [ansible/README.md](ansible/README.md).
 
 ## Tools
 

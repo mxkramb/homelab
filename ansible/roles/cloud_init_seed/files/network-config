@@ -1,0 +1,4 @@
+# Applied by cloud-init on first boot; credentials removed afterwards by Ansible
+# (role cloud_init_seed). The live network configuration is in /etc/netplan.
+network:
+  version: 2

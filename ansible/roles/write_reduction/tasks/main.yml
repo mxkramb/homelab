@@ -1,0 +1,42 @@
+# Fewer writes to the NVMe (architecture, write load): journal in RAM, no syslog,
+# swap compressed in RAM only, regular TRIM.
+- name: Create the journald drop-in folder
+  ansible.builtin.file:
+    path: /etc/systemd/journald.conf.d
+    state: directory
+    mode: "0755"
+
+- name: Journal in RAM only, capped
+  ansible.builtin.copy:
+    dest: /etc/systemd/journald.conf.d/10-homelab.conf
+    content: |
+      # Managed by Ansible (role write_reduction)
+      [Journal]
+      Storage=volatile
+      RuntimeMaxUse=64M
+      ForwardToSyslog=no
+    mode: "0644"
+  notify: Restart journald
+
+- name: No rsyslog
+  ansible.builtin.apt:
+    name: rsyslog
+    state: absent
+    purge: true
+
+- name: Swap in zram only, no writeback file on the disk
+  ansible.builtin.copy:
+    dest: /etc/rpi/swap.conf
+    content: |
+      # Managed by Ansible (role write_reduction). See swap.conf(5).
+      # zram only: the default zram+file writes idle pages to /var/swap on the disk.
+      [Main]
+      Mechanism=zram
+    mode: "0644"
+  notify: Reboot
+
+- name: Weekly TRIM
+  ansible.builtin.systemd_service:
+    name: fstrim.timer
+    enabled: true
+    state: started

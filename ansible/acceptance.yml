@@ -1,0 +1,35 @@
+# Acceptance test of the node hardware (step 2): see ansible/files/acceptance.sh.
+#   tools/ansible-run ansible-playbook ansible/acceptance.yml [-e acceptance_seconds=600]
+# Default 2 hours; runs detached on the node, so a dropped connection does not stop it.
+- name: Acceptance test
+  hosts: raspberry_pi
+  become: true
+  gather_facts: false
+  vars:
+    acceptance_seconds: 7200
+    acceptance_results: /var/tmp/acceptance
+  tasks:
+    - name: Copy the test script and its watchdog
+      ansible.builtin.copy:
+        src: files/{{ item.src }}
+        dest: /usr/local/sbin/{{ item.dest }}
+        mode: "0755"
+      loop:
+        - {src: acceptance.sh, dest: acceptance-test}
+        - {src: acceptance-watchdog.sh, dest: acceptance-watchdog}
+
+    - name: Run the test
+      ansible.builtin.command: >-
+        /usr/local/sbin/acceptance-test {{ acceptance_seconds }}
+        /srv/scratch/acceptance {{ acceptance_results }}
+      async: "{{ acceptance_seconds | int + 1800 }}"
+      poll: 60
+      register: acceptance_run
+      changed_when: false
+      failed_when: false
+
+    - name: Report
+      ansible.builtin.assert:
+        that: acceptance_run.rc == 0
+        success_msg: "{{ acceptance_run.stdout_lines }}"
+        fail_msg: "{{ acceptance_run.stdout_lines + acceptance_run.stderr_lines[-5:] }}"

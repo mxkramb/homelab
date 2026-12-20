@@ -1,0 +1,13 @@
+# Stage 2: node base. Idempotent; a second run reports no changes.
+#   tools/ansible-run ansible-playbook ansible/site.yml
+- name: Node base
+  hosts: raspberry_pi
+  become: true
+  # handlers of earlier tasks still run if a later task fails
+  force_handlers: true
+  roles:
+    - base
+    - cloud_init_seed
+    - write_reduction
+    - k3s_prereqs
+    - firmware

@@ -1,0 +1,8 @@
+# network-config on the boot partition holds the Wi-Fi password in plain text and is
+# world-readable (FAT). cloud-init applied it on first boot; the live copy is in
+# /etc/netplan (root only). Replace it with a version without credentials.
+- name: Remove credentials from the cloud-init network seed
+  ansible.builtin.copy:
+    src: network-config
+    dest: /boot/firmware/network-config
+    mode: preserve
