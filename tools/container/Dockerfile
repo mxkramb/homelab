@@ -24,6 +24,26 @@ ENV PATH=/opt/venv/bin:$PATH
 COPY requirements.yml /tmp/requirements.yml
 RUN ansible-galaxy collection install --no-cache -p /usr/share/ansible/collections -r /tmp/requirements.yml
 
+# Kubernetes tools for rendering and checking gitops/ (CI, Argo CD bootstrap). No cluster
+# access from here: the kubeconfig stays on the node. Each download checked against the
+# release's checksum file.
+ARG TARGETARCH
+ARG HELM_VERSION=v4.3.3
+ARG KUSTOMIZE_VERSION=v5.8.3
+ARG KSOPS_VERSION=v4.5.1
+ARG KUBECONFORM_VERSION=v0.8.0
+RUN set -eu; cd /tmp; a="${TARGETARCH:-amd64}"; ka=$([ "$a" = amd64 ] && echo x86_64 || echo "$a") \
+ && curl -fsSLO "https://get.helm.sh/helm-${HELM_VERSION}-linux-${a}.tar.gz" \
+ && echo "$(curl -fsSL "https://get.helm.sh/helm-${HELM_VERSION}-linux-${a}.tar.gz.sha256sum")" | sha256sum -c - \
+ && tar -xzf "helm-${HELM_VERSION}-linux-${a}.tar.gz" --strip-components=1 -C /usr/local/bin "linux-${a}/helm" \
+ && f="kustomize_${KUSTOMIZE_VERSION}_linux_${a}.tar.gz"; u="https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2F${KUSTOMIZE_VERSION}" \
+ && curl -fsSLO "$u/$f" && curl -fsSL "$u/checksums.txt" | grep " $f\$" | sha256sum -c - && tar -xzf "$f" -C /usr/local/bin kustomize \
+ && f="ksops_${KSOPS_VERSION#v}_Linux_${ka}.tar.gz"; u="https://github.com/viaduct-ai/kustomize-sops/releases/download/${KSOPS_VERSION}" \
+ && curl -fsSLO "$u/$f" && curl -fsSL "$u/checksums.txt" | grep " $f\$" | sha256sum -c - && tar -xzf "$f" -C /usr/local/bin ksops \
+ && f="kubeconform-linux-${a}.tar.gz"; u="https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}" \
+ && curl -fsSLO "$u/$f" && curl -fsSL "$u/CHECKSUMS" | grep "  $f\$" | sha256sum -c - && tar -xzf "$f" -C /usr/local/bin kubeconform \
+ && rm -f /tmp/*.tar.gz && helm version --short && kustomize version && kubeconform -v
+
 # The repo is mounted at /repo and owned by a different user than in the container
 RUN git config --system safe.directory /repo
 WORKDIR /repo

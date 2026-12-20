@@ -1,0 +1,97 @@
+# One-time Argo CD bootstrap (step 4). Installs Argo CD from the same chart and values
+# Argo CD then uses for itself, the age key and the repository credentials, and the root
+# app. Afterwards Argo CD manages everything from Git; a rerun only checks the state.
+#   tools/ansible-run ansible-playbook ansible/argocd.yml   (also part of site.yml)
+- name: Argo CD bootstrap
+  hosts: server
+  become: true
+  gather_facts: false
+  vars:
+    argocd_app: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/../gitops/apps/argocd.yaml') | from_yaml }}"
+    argocd_chart: "{{ argocd_app.spec.sources[0] }}"
+    argocd_repo_secrets:
+      - repo-homelab
+      - repo-homelab-private
+  tasks:
+    - name: Is Argo CD installed
+      ansible.builtin.command: kubectl get deployment argocd-server -n argocd
+      register: argocd_installed
+      changed_when: false
+      failed_when: false
+
+    - name: Create the namespace
+      ansible.builtin.shell:
+        cmd: set -o pipefail; kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply -f -
+        executable: /bin/bash
+      register: argocd_ns
+      changed_when: "'created' in argocd_ns.stdout"
+
+    - name: Which secrets exist
+      ansible.builtin.command: kubectl get secret -n argocd -o name
+      register: argocd_secrets
+      changed_when: false
+
+    # The age key decrypts every SOPS file in the cluster. It comes from .secrets/age-key.txt
+    # (copy in KeePass), released by the owner, and is never in Git.
+    - name: Store the age key for KSOPS
+      when: "'secret/sops-age' not in argocd_secrets.stdout_lines"
+      ansible.builtin.command:
+        cmd: kubectl create secret generic sops-age -n argocd --from-file=keys.txt=/dev/stdin
+        stdin: "{{ lookup('ansible.builtin.file', '/secrets/age-key.txt') }}"
+      changed_when: true
+      no_log: true
+
+    # Afterwards Argo CD keeps them in sync from gitops/platform/argocd (KSOPS)
+    - name: Store the repository credentials
+      when: "'secret/' ~ item not in argocd_secrets.stdout_lines"
+      ansible.builtin.command:
+        cmd: kubectl apply -f -
+        stdin: "{{ lookup('community.sops.sops', playbook_dir ~ '/../gitops/platform/argocd/repos/' ~ item ~ '.sops.yaml') }}"
+      loop: "{{ argocd_repo_secrets }}"
+      changed_when: true
+      no_log: true
+
+    - name: Install Argo CD
+      when: argocd_installed.rc != 0
+      block:
+        - name: Render the chart with the values from gitops/
+          ansible.builtin.command: >-
+            helm template argocd {{ argocd_chart.chart }} --repo {{ argocd_chart.repoURL }}
+            --version {{ argocd_chart.targetRevision }} --namespace argocd
+            --values {{ playbook_dir }}/../gitops/platform/argocd/values.yaml
+          delegate_to: localhost
+          become: false
+          register: argocd_rendered
+          changed_when: false
+
+        - name: Apply the manifests
+          ansible.builtin.command:
+            cmd: kubectl apply --server-side --field-manager=argocd-bootstrap -n argocd -f -
+            stdin: "{{ argocd_rendered.stdout }}"
+          changed_when: true
+
+        - name: Wait for Argo CD
+          ansible.builtin.command: kubectl rollout status -n argocd {{ item }} --timeout=600s
+          loop:
+            - deployment/argocd-server
+            - deployment/argocd-repo-server
+            - statefulset/argocd-application-controller
+          changed_when: false
+
+        - name: Apply the root app
+          ansible.builtin.command:
+            cmd: kubectl apply -f -
+            stdin: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/../gitops/apps/root.yaml') }}"
+          changed_when: true
+
+    - name: Wait until all apps are synced and healthy
+      ansible.builtin.command: >-
+        kubectl get applications -n argocd
+        -o jsonpath='{range .items[*]}{.metadata.name} {.status.sync.status} {.status.health.status}{"\n"}{end}'
+      register: argocd_apps
+      until: >-
+        argocd_apps.stdout_lines | length > 0 and
+        argocd_apps.stdout_lines | reject('search', ' Synced Healthy$') | list | length == 0
+      retries: 60
+      delay: 10
+      changed_when: false

@@ -1,0 +1,61 @@
+# Values for the argo-cd Helm chart (version in gitops/apps/argocd.yaml).
+# Used by Argo CD for itself and by ansible/argocd.yml for the one-time bootstrap.
+
+global:
+  image:
+    # tag with digest (ADR 0004); Renovate bumps both
+    tag: v3.6.6@sha256:f9e5538c04b2939ba54b4b880af4eeefd5cd8a87b4c64c8eb7bafb2e7fa057dc
+
+configs:
+  cm:
+    # KSOPS runs as a kustomize exec plugin
+    kustomize.buildOptions: --enable-alpha-plugins --enable-exec
+    # No webhook (the cluster is not reachable from GitHub): poll every 3 minutes
+    timeout.reconciliation: 180s
+
+# Login via Keycloak later (step 7), Argo CD talks OIDC directly; no Dex
+dex:
+  enabled: false
+
+# Not used yet; saves memory on the Pi. Notifications come with alerting (step 5).
+applicationSet:
+  replicas: 0
+notifications:
+  enabled: false
+
+redis:
+  image:
+    tag: 8.6.4-alpine@sha256:2cc044fc5a07c9b701f8f1255a309ae9ad7856e694ac03513bf3648c01e40763
+
+repoServer:
+  # KSOPS and its kustomize from the KSOPS image, copied in by an init container
+  initContainers:
+    - name: install-ksops
+      image: docker.io/viaductoss/ksops:v4.5.1@sha256:4def9fdd4e2f850265740ebe9592c5455d19b76891e88e602df8b52d74b95334
+      # the image has no shell; ksops copies itself and its kustomize (KSOPS README)
+      command: ["/usr/local/bin/ksops", "install", "--with-kustomize", "/custom-tools"]
+      volumeMounts:
+        - name: custom-tools
+          mountPath: /custom-tools
+  volumes:
+    - name: custom-tools
+      emptyDir: {}
+    # age key, created once by ansible/argocd.yml, never in Git
+    - name: sops-age
+      secret:
+        secretName: sops-age
+  volumeMounts:
+    - name: custom-tools
+      mountPath: /usr/local/bin/kustomize
+      subPath: kustomize
+    - name: custom-tools
+      mountPath: /usr/local/bin/ksops
+      subPath: ksops
+    - name: sops-age
+      mountPath: /.config/sops/age
+      readOnly: true
+  env:
+    - name: XDG_CONFIG_HOME
+      value: /.config
+    - name: SOPS_AGE_KEY_FILE
+      value: /.config/sops/age/keys.txt

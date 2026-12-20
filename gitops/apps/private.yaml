@@ -1,0 +1,25 @@
+# The private workloads live in a separate private repo (requirements, section 3).
+# Publicly only their existence is visible: everything below gitops/apps there.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: private
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "10"
+spec:
+  project: default
+  source:
+    repoURL: git@github.com:mxkramb/homelab-private.git
+    targetRevision: main
+    path: gitops/apps
+    directory:
+      recurse: true
+      exclude: .gitkeep
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

@@ -1,0 +1,4 @@
+# Repository credentials (read-only deploy keys), SOPS-encrypted with post-quantum age.
+# The repo-server decrypts them with KSOPS; the age key is the Secret sops-age.
+generators:
+  - secret-generator.yaml

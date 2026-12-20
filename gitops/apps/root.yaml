@@ -1,0 +1,21 @@
+# App of apps: every Application in gitops/apps, this one included, so the root app
+# manages itself. Applied once by ansible/argocd.yml; from then on Git is the source.
+# Sync waves: -30 CRDs, -20 operators, -10 platform, 0 apps, 10 private repo.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: root
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: git@github.com:mxkramb/homelab.git
+    targetRevision: main
+    path: gitops/apps
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

@@ -1,4 +1,4 @@
-# Node base and k3s. Idempotent; a second run reports no changes.
+# Node base, k3s and the one-time Argo CD bootstrap. Idempotent; a second run reports no changes.
 #   tools/ansible-run ansible-playbook ansible/site.yml
 - name: Node base
   hosts: raspberry_pi
@@ -34,3 +34,6 @@
       retries: 60
       delay: 5
       changed_when: false
+
+- name: Argo CD
+  ansible.builtin.import_playbook: argocd.yml
