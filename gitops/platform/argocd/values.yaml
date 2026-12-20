@@ -12,6 +12,8 @@ configs:
     kustomize.buildOptions: --enable-alpha-plugins --enable-exec
     # No webhook (the cluster is not reachable from GitHub): poll every 3 minutes
     timeout.reconciliation: 180s
+    # No web terminal into pods (default, stated explicitly)
+    exec.enabled: "false"
 
 # Login via Keycloak later (step 7), Argo CD talks OIDC directly; no Dex
 dex:
