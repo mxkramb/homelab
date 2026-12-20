@@ -29,10 +29,14 @@
     key: "{{ ssh_authorized_keys | join('\n') }}"
     exclusive: true
 
-- name: Host key on a NIST P-384 curve (BSI TR-02102-4, update of 2026-12-18)
-  ansible.builtin.command: ssh-keygen -q -t ecdsa -b 384 -N '' -C '' -f /etc/ssh/homelab_host_ecdsa384_key
-  args:
-    creates: /etc/ssh/homelab_host_ecdsa384_key
+- name: No leftovers from the P-384 period (ADR 0010, superseded by ADR 0011)
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - /etc/ssh/sshd_config.d/05-transition.conf
+    - /etc/ssh/homelab_host_ecdsa384_key
+    - /etc/ssh/homelab_host_ecdsa384_key.pub
   notify: Reload ssh
 
 - name: Harden sshd

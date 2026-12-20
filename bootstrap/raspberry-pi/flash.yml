@@ -18,9 +18,9 @@
           - ansible_play_hosts | length == 1
           - flash_target | length > 0
           - ssh_authorized_keys | default([]) | length > 0
-          - ssh_authorized_keys | reject('match', 'ecdsa-sha2-nistp384 ') | list | length == 0
+          - ssh_authorized_keys | reject('match', 'ssh-ed25519 ') | list | length == 0
           - system_partition.percent | int > 0
-        fail_msg: one host per run, flash_target set, ssh_authorized_keys in the inventory, all on P-384 (sshd accepts no other)
+        fail_msg: one host per run, flash_target set, ssh_authorized_keys in the inventory, all Ed25519 (sshd accepts no other)
 
     - name: Download the image and verify its SHA256
       ansible.builtin.get_url:

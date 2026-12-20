@@ -60,11 +60,10 @@ u = d["users"][0]
 assert d["hostname"] == "pi5" and d["ssh_pwauth"] is False
 assert u["lock_passwd"] is True and len(u["ssh_authorized_keys"]) == 2
 assert "default" not in d["users"]
-assert all(k.startswith("ecdsa-sha2-nistp384 ") for k in u["ssh_authorized_keys"])
-assert any("ssh-keygen -q -t ecdsa -b 384" in str(c) for c in d["bootcmd"])
+assert all(k.startswith("ssh-ed25519 ") for k in u["ssh_authorized_keys"])
 c = d["write_files"][0]["content"]
-assert "KexAlgorithms mlkem768x25519-sha256\n" in c and "PubkeyAcceptedAlgorithms ecdsa-sha2-nistp384" in c
-assert "HostKey /etc/ssh/homelab_host_ecdsa384_key" in c
+assert "KexAlgorithms mlkem768x25519-sha256\n" in c and "PubkeyAcceptedAlgorithms ssh-ed25519\n" in c
+assert "HostKey /etc/ssh/ssh_host_ed25519_key" in c
 PY'
 ok "network-config: DHCP on eth0 and Wi-Fi" 'python3 - "$work/network-config" <<"PY"
 import sys, yaml

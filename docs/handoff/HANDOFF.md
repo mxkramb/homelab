@@ -13,7 +13,7 @@ As of: 2026-12-20
 - Step 2 (node base) done 2026-12-20: `ansible/site.yml` with five roles, `ansible/verify.yml` (15 checks, all green), second run 0 changes. Ansible runs via `tools/ansible-run`, which resolves `pi5.local` on the host. EEPROM updated to the 2026-12-02 release with `BOOT_ORDER=0xf416` (one reboot). Acceptance test (2 h): passed: 75.6 GB written and 75.2 GB verified by checksum under full CPU load, SoC at most 69.7 °C, NVMe at most 45 °C (warning threshold 80 °C), no throttling, no under-voltage, no SMART or kernel errors.
 - Step 3 (k3s) done 2026-12-20: k3s v1.37.4+k3s1 via the collection k3s-io/k3s-ansible 1.3.0 (pinned by commit in `tools/container/requirements.yml`), imported at the end of `ansible/site.yml`. Traefik off, pod logs capped, Secrets encrypted at rest, kubeconfig only on the node. `verify.yml` 23 of 23. `ansible/reset.yml -e reset_confirm=pi5` and a rebuild take about 2 minutes with an identical state. A repeat run reports 1 change (the collection always runs the install script; k3s is not restarted). Notes for step 5 (local-path second path, bundled Gateway API CRDs) are in the implementation plan, step 3.
 - Step 4 (GitOps) deployed 2026-12-20: `ansible/argocd.yml` (imported by `site.yml`) installs Argo CD 3.6 with KSOPS once, stores the age key (`argocd/sops-age`, owner decision: same key in the cluster) and the repository credentials, applies the root app. Apps `root`, `argocd`, `private` Synced/Healthy; a pushed change reached the cluster in about 3 minutes without any manual step. `verify.yml` has 29 checks, all green. Open: deploy key rotation (below), CI workflow, Renovate config, README/gitops docs.
-- BSI TR-02102 update of 2026-12-18 (ADR 0010, commit `7617a7e`): SSH now only ML-KEM-768 hybrid, host and user keys ECDSA P-384, AES-GCM. New admin key `.secrets/ssh/homelab_ecdsa384` (the Ed25519 key is revoked on the node). Key material overview and loss/leak scenarios: `docs/secrets.md`.
+- Signature keys, 2026-12-20: ADR 0010 moved SSH and deploy keys to ECDSA P-384 after the BSI note of 2026-12-18; ADR 0011 superseded it the same day and went back to Ed25519 (threat comparison and triggers to move on in the ADR). Kept: SSH key exchange ML-KEM-768 hybrid only, AES-GCM, `authorized_keys` managed by Ansible. Key material overview and loss/leak scenarios: `docs/secrets.md`.
 - The detailed history up to 2026-12-20 and everything private live in the private repo `../homelab-private` (`docs/handoff/`).
 
 ## Important for the next session
@@ -27,8 +27,7 @@ As of: 2026-12-20
 
 ## Next step
 
-1. Owner: delete the old Ed25519 deploy keys at GitHub (both repos). The P-384 deploy keys are live since commit `a7bbbc8` (tested against GitHub before the push, Argo CD fetches both repos after a hard refresh, verify 29/29). `.secrets/deploy-*.pub` can then be deleted.
-2. Owner: store `.secrets/ssh/homelab_ecdsa384` in KeePass and remove the old Ed25519 admin key there.
-3. Rest of step 4: CI workflow, Renovate config, docs.
-4. Ad-hoc commands on a node: `tools/ansible-run ansible pi5 -b -m shell -a '<command>'`, kubectl the same way (see `ansible/README.md`).
-5. Commit and push once a package is done and checked for private data; making a repo public only with the owner's approval.
+1. Owner: delete the ECDSA P-384 deploy keys at GitHub (`SHA256:YUHU0d…` in homelab, `SHA256:pl8mjl…` in homelab-private) and the ECDSA admin key entry in KeePass. The Ed25519 deploy keys are live again.
+2. Rest of step 4: CI workflow, Renovate config, docs.
+3. Ad-hoc commands on a node: `tools/ansible-run ansible pi5 -b -m shell -a '<command>'`, kubectl the same way (see `ansible/README.md`).
+4. Commit and push once a package is done and checked for private data; making a repo public only with the owner's approval.

@@ -15,6 +15,7 @@ Configuration points to the ADR with a short comment, e.g. `# ADR 0004`.
 | [0007](0007-prometheus.md) | Prometheus for metrics | accepted |
 | [0008](0008-security-scanning.md) | OSV-Scanner, Kyverno, Kubescape | accepted |
 | [0009](0009-tools-in-container.md) | Tools in a container instead of on the host | accepted |
-| [0010](0010-bsi-tr-02102.md) | Algorithms follow BSI TR-02102; no 256-bit curves for signatures | accepted |
+| [0010](0010-bsi-tr-02102.md) | Algorithms follow BSI TR-02102; no 256-bit curves for signatures | superseded by 0011 |
+| [0011](0011-ed25519-signatures.md) | Ed25519 for SSH and deploy keys, with a trigger to move on | accepted |
 
 Template: [template.md](template.md).

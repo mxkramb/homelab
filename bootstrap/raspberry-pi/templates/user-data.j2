@@ -13,26 +13,23 @@ users:
 disable_root: true
 ssh_pwauth: false
 timezone: {{ timezone }}
-bootcmd:
-  # Host key on P-384 before sshd starts (BSI TR-02102-4). Not named ssh_host_*:
-  # the image's first-boot key regeneration deletes those.
-  - [sh, -c, "test -f /etc/ssh/homelab_host_ecdsa384_key || ssh-keygen -q -t ecdsa -b 384 -N '' -C '' -f /etc/ssh/homelab_host_ecdsa384_key"]
 {% if wifi is defined %}
-  # Raspberry Pi OS keeps Wi-Fi blocked until a country is set
+# Raspberry Pi OS keeps Wi-Fi blocked until a country is set
+bootcmd:
   - [rfkill, unblock, wifi]
 {% endif %}
 write_files:
   - path: /etc/ssh/sshd_config.d/10-homelab.conf
     permissions: "0644"
     content: |
-      # Key login only; algorithms per BSI TR-02102 (see ansible role base)
+      # Key login only; algorithms per ADR 0011 (see ansible role base)
       PasswordAuthentication no
       KbdInteractiveAuthentication no
       PermitRootLogin no
       AllowUsers {{ admin_user }}
       KexAlgorithms mlkem768x25519-sha256
-      HostKey /etc/ssh/homelab_host_ecdsa384_key
-      HostKeyAlgorithms ecdsa-sha2-nistp384
-      PubkeyAcceptedAlgorithms ecdsa-sha2-nistp384
+      HostKey /etc/ssh/ssh_host_ed25519_key
+      HostKeyAlgorithms ssh-ed25519
+      PubkeyAcceptedAlgorithms ssh-ed25519
       Ciphers aes256-gcm@openssh.com,aes128-gcm@openssh.com
       MACs hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com

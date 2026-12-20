@@ -133,7 +133,7 @@ Findings (k3s v1.37.4+k3s1, collection 1.3.0, see `ansible/README.md`):
 
 ## Step 5: Platform
 
-- Envoy Gateway (Gateway API), cert-manager with DNS-01 (domain and token only encrypted in the private repo). Certificate keys ECDSA P-384 (`privateKey.algorithm: ECDSA`, `size: 384`, ADR 0010).
+- Envoy Gateway (Gateway API), cert-manager with DNS-01 (domain and token only encrypted in the private repo). Certificate key type decided here; Ed25519 is not available for public certificates (ADR 0011).
 - StorageClasses `local-system` and `local-scratch`, csi-driver-nfs. The **owner** creates the NFS share on TrueNAS (guide included).
 - kube-prometheus-stack (lean), smartctl-exporter, alerts to Telegram. The **owner** creates the Telegram bot.
 - Disk fill level per partition (system and `scratch`, from node-exporter): Grafana panel with trend, alerts at 80 % and 90 % and on "full within 7 days" (`predict_linear`). This shows whether the 50 % / 64–384 GiB rule fits; if not, the cache partition is shrunk in favour of the system (scratch only holds disposable data, so it can be recreated smaller and partition 2 grown online).
