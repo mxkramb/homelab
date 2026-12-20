@@ -1,4 +1,5 @@
-# netplan v2, applied by cloud-init on first boot only (renderer: NetworkManager)
+# netplan v2, applied by cloud-init on first boot only (renderer: NetworkManager).
+# Ethernet via DHCP; Wi-Fi as well if the inventory has `wifi` (private, SOPS-encrypted).
 network:
   version: 2
   ethernets:
@@ -6,3 +7,14 @@ network:
       dhcp4: true
       dhcp6: true
       optional: true
+{% if wifi is defined %}
+  wifis:
+    wlan0:
+      dhcp4: true
+      dhcp6: true
+      optional: true
+      regulatory-domain: {{ wifi.country | to_json }}
+      access-points:
+        {{ wifi.ssid | to_json }}:
+          password: {{ wifi.psk | to_json }}
+{% endif %}

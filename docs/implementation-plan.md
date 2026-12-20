@@ -43,7 +43,7 @@ Goal: the repo produces a bootable NVMe. Once plugged in, the Pi 5 appears on th
 |---|---|
 | `bootstrap/raspberry-pi/image.yml` | Raspberry Pi OS Lite 64-bit (Trixie): pinned version, URL, SHA256. Renovate bumps the version via pull request |
 | `bootstrap/raspberry-pi/templates/user-data.j2` | `#cloud-config`: hostname, admin user, public SSH keys, no password, hardened sshd with post-quantum key exchange only |
-| `bootstrap/raspberry-pi/templates/network-config.j2` | netplan: DHCP on `eth0` |
+| `bootstrap/raspberry-pi/templates/network-config.j2` | netplan: DHCP on `eth0`; Wi-Fi as well if the private inventory has `wifi` (SOPS-encrypted, read by Ansible via `community.sops`) |
 | `bootstrap/raspberry-pi/templates/meta-data.j2` | instance ID (a new ID forces a new cloud-init run) |
 | `bootstrap/raspberry-pi/templates/config.txt.j2` | additions for the N16: `dtparam=pciex1` (PCIe Gen 2 is the default) |
 | `bootstrap/raspberry-pi/flash` | host wrapper: lists USB disks, checks the target, asks for confirmation, starts the play in the tool container |

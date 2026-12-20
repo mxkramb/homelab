@@ -20,6 +20,10 @@ RUN python3 -m venv /opt/venv \
  && /opt/venv/bin/pip install --no-cache-dir -r /tmp/requirements.txt
 ENV PATH=/opt/venv/bin:$PATH
 
+# Ansible reads *.sops.yaml vars files through this collection (ADR 0003)
+ARG COMMUNITY_SOPS_VERSION=2.5.2
+RUN ansible-galaxy collection install --no-cache -p /usr/share/ansible/collections "community.sops:==${COMMUNITY_SOPS_VERSION}"
+
 # The repo is mounted at /repo and owned by a different user than in the container
 RUN git config --system safe.directory /repo
 WORKDIR /repo

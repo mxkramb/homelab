@@ -56,7 +56,14 @@ assert d["hostname"] == "pi5" and d["ssh_pwauth"] is False
 assert u["lock_passwd"] is True and len(u["ssh_authorized_keys"]) == 2
 assert "default" not in d["users"]
 PY'
-ok "network-config: DHCP on eth0"     'python3 -c "import sys,yaml; assert yaml.safe_load(open(sys.argv[1]))[\"network\"][\"ethernets\"][\"eth0\"][\"dhcp4\"]" "$work/network-config"'
+ok "network-config: DHCP on eth0 and Wi-Fi" 'python3 - "$work/network-config" <<"PY"
+import sys, yaml
+n = yaml.safe_load(open(sys.argv[1]))["network"]
+assert n["ethernets"]["eth0"]["dhcp4"]
+w = n["wifis"]["wlan0"]
+assert w["regulatory-domain"] == "DE" and w["access-points"]["Test Net"]["password"] == "test-passphrase"
+PY'
+ok "user-data: Wi-Fi unblocked"        'grep -q "rfkill, unblock, wifi" "$work/user-data"'
 
 rm -f "$work/user-data" "$work/network-config" "$work/flash.log"
 [ "$fails" -eq 0 ] && echo "all passed" || { echo "$fails failed"; exit 1; }

@@ -1,4 +1,4 @@
-# Python-Werkzeuge im Werkzeug-Image, feste Versionen (ADR 0004)
+# Python tools in the tool image, pinned versions (ADR 0004)
 pre-commit==4.7.0
 ansible-core==2.22.1
 ansible-lint==26.11.1

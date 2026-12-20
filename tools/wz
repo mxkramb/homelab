@@ -26,7 +26,7 @@ if ! docker volume inspect homelab-tools-cache >/dev/null 2>&1; then
   docker run --rm -v homelab-tools-cache:/cache "$image" chown "$(id -u):$(id -g)" /cache
 fi
 
-tty=()
+tty=(-i)
 [ -t 0 ] && [ -t 1 ] && tty=(-it)
 
 exec docker run --rm "${tty[@]}" \

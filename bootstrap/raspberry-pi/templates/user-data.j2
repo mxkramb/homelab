@@ -13,6 +13,11 @@ users:
 disable_root: true
 ssh_pwauth: false
 timezone: {{ timezone }}
+{% if wifi is defined %}
+# Raspberry Pi OS keeps Wi-Fi blocked until a country is set
+bootcmd:
+  - [rfkill, unblock, wifi]
+{% endif %}
 write_files:
   - path: /etc/ssh/sshd_config.d/10-homelab.conf
     permissions: "0644"
