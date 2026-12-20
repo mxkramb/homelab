@@ -10,8 +10,12 @@
         cloud-init status --format json | python3 -c 'import json,sys; d=json.load(sys.stdin); sys.exit(not (d["status"] == "done" and not d["recoverable_errors"] and not d["errors"]))'
       no failed systemd units: >-
         test -z "$(systemctl --failed --no-legend)"
-      sshd key-only, post-quantum key exchange only: >-
-        sshd -T | grep -qx 'passwordauthentication no' && sshd -T | grep -qx 'permitrootlogin no' && sshd -T | grep -q '^kexalgorithms mlkem768x25519-sha256,sntrup761x25519-sha512'
+      sshd key-only, algorithms per BSI TR-02102: >-
+        t=$(sshd -T); for l in 'passwordauthentication no' 'permitrootlogin no' 'kexalgorithms mlkem768x25519-sha256'
+        'hostkeyalgorithms ecdsa-sha2-nistp384' 'pubkeyacceptedalgorithms ecdsa-sha2-nistp384'
+        'hostkey /etc/ssh/homelab_host_ecdsa384_key' 'ciphers aes256-gcm@openssh.com,aes128-gcm@openssh.com'; do grep -qxF "$l" <<<"$t" || exit 1; done
+      only the inventory's admin keys, all on P-384: >-
+        f=/home/{{ admin_user }}/.ssh/authorized_keys; [ "$(grep -c . $f)" = "{{ ssh_authorized_keys | length }}" ] && ! grep -v '^ecdsa-sha2-nistp384 ' $f
       unattended upgrades for security only: >-
         [ "$(apt-config dump Unattended-Upgrade::Origins-Pattern | grep -c 'origin=')" = 1 ] && apt-config dump Unattended-Upgrade::Origins-Pattern | grep -q 'codename=${distro_codename}-security,label=Debian-Security'
       no Wi-Fi password on the boot partition: >-

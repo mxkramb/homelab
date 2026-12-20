@@ -23,6 +23,18 @@
     - 20auto-upgrades
     - 52homelab-unattended-upgrades
 
+- name: Admin SSH keys from the inventory, no others
+  ansible.posix.authorized_key:
+    user: "{{ admin_user }}"
+    key: "{{ ssh_authorized_keys | join('\n') }}"
+    exclusive: true
+
+- name: Host key on a NIST P-384 curve (BSI TR-02102-4, update of 2026-12-18)
+  ansible.builtin.command: ssh-keygen -q -t ecdsa -b 384 -N '' -C '' -f /etc/ssh/homelab_host_ecdsa384_key
+  args:
+    creates: /etc/ssh/homelab_host_ecdsa384_key
+  notify: Reload ssh
+
 - name: Harden sshd
   ansible.builtin.template:
     src: sshd-homelab.conf.j2

@@ -18,9 +18,9 @@ security rests on one key.
 | age private key (the master key) | laptop `.secrets/age-key.txt` (git-ignored, mode 600); KeePass; cluster Secret `argocd/sops-age` (since step 4, owner decision 2026-12-20) | KeePass master password; on the Pi root access, and the k3s datastore encrypts Secrets at rest (AES, key on the same disk) |
 | age public key (recipient) | `.sops.yaml` in both repos | public by design |
 | SOPS files | `gitops/**/*.sops.yaml` (public repo), `ansible/**/*.sops.yaml` and private apps (private repo) | the age private key |
-| Argo CD deploy keys (read-only, one per repo) | private part: SOPS in `gitops/platform/argocd/repos/` and, decrypted, as Secrets in the cluster; public part: GitHub repo settings | SOPS; GitHub limits them to read access on one repo |
-| Admin SSH key | laptop `.secrets/ssh/homelab_ed25519` (git-ignored); KeePass; public part on the nodes and in the private inventory | KeePass; SSH with post-quantum key exchange only |
-| SSH host keys of the nodes | on each node; pinned in `.secrets/ssh/known_hosts` | node root |
+| Argo CD deploy keys (read-only, one per repo, ECDSA P-384) | private part: SOPS in `gitops/platform/argocd/repos/` and, decrypted, as Secrets in the cluster; public part: GitHub repo settings | SOPS; GitHub limits them to read access on one repo |
+| Admin SSH key (ECDSA P-384, ADR 0010) | laptop `.secrets/ssh/homelab_ecdsa384` (git-ignored); KeePass; public part on the nodes and in the private inventory | KeePass; SSH with post-quantum key exchange only |
+| SSH host key of each node (ECDSA P-384) | on each node in `/etc/ssh/homelab_host_ecdsa384_key`; pinned in `.secrets/ssh/known_hosts` | node root |
 | Wi-Fi password | SOPS in the private inventory; on the node in `/etc/netplan` (root only) | SOPS, node root |
 | k3s token, kubeconfig | on the server only (root only) | node root |
 

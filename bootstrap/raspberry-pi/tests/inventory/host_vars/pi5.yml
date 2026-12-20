@@ -3,5 +3,5 @@ system_partition: {percent: 50, min_gib: 4, max_gib: 10}
 timezone: Etc/UTC
 wifi: {ssid: "Test Net", psk: "test-passphrase", country: DE}
 ssh_authorized_keys:
-  - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHRlc3Qta2V5LW5vdC1yZWFsLXRlc3Qta2V5LW5vdA test-key-1
-  - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHRlc3Qta2V5LW5vdC1yZWFsLXRlc3Qta2V5LXR3bw test-key-2
+  - ecdsa-sha2-nistp384 AAAAE2VjZHNhLXNoYTItbmlzdHAzODR0ZXN0LWtleS1ub3QtcmVhbC0xdGVzdC1rZXktbm90LXJlYWwtMXRlc3Qta2V5LW5vdC1yZWFsLTE= test-key-1
+  - ecdsa-sha2-nistp384 AAAAE2VjZHNhLXNoYTItbmlzdHAzODR0ZXN0LWtleS1ub3QtcmVhbC0ydGVzdC1rZXktbm90LXJlYWwtMnRlc3Qta2V5LW5vdC1yZWFsLTI= test-key-2
