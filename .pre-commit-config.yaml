@@ -41,7 +41,7 @@ repos:
         exclude: ^tools/fixtures/
       - id: tools-tests
         name: tool tests
-        entry: sh -c 'python3 -I tools/test_check_sops.py && python3 -I tools/test_analyze_write_load.py'
+        entry: sh -c 'python3 -I tools/test_check_sops.py && python3 -I tools/test_analyze_write_load.py && bootstrap/raspberry-pi/test_flash_guard.sh && bootstrap/raspberry-pi/test_layout.sh'
         language: system
         pass_filenames: false
-        files: ^tools/
+        files: ^(tools|bootstrap)/

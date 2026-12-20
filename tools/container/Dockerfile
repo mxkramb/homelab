@@ -12,6 +12,7 @@ RUN GOBIN=/usr/local/bin go install "filippo.io/age/cmd/...@${AGE_VERSION}" \
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends python3-venv openssh-client \
+    xz-utils fdisk mtools dosfstools e2fsprogs libnss-wrapper \
  && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt /tmp/requirements.txt
@@ -22,3 +23,7 @@ ENV PATH=/opt/venv/bin:$PATH
 # The repo is mounted at /repo and owned by a different user than in the container
 RUN git config --system safe.directory /repo
 WORKDIR /repo
+
+# tools/wz runs as the calling uid, which has no passwd entry here; ssh needs one
+COPY entrypoint.sh /usr/local/bin/entrypoint.sh
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]

@@ -1,0 +1,10 @@
+admin_user: admin
+timezone: Etc/UTC  # the private inventory may override
+
+# Disk layout on flashing (bootstrap/raspberry-pi): the system partition gets this share
+# of the disk within the bounds, the scratch partition the rest. Works for any disk size,
+# e.g. 128 GB -> 64 GiB system + 54 GiB scratch, 1 TB -> 384 GiB + 546 GiB.
+system_partition:
+  percent: 50
+  min_gib: 64
+  max_gib: 384

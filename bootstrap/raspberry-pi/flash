@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Flashes the disk of a Raspberry Pi in a USB adapter (stage 0). Runs on the host and
+# needs only lsblk and Docker; the writing happens in the tool container (flash.yml).
+#
+#   bootstrap/raspberry-pi/flash <host>                     list USB disks
+#   bootstrap/raspberry-pi/flash <host> /dev/disk/by-id/…   check, confirm, write
+#   FLASH_CHECK_ONLY=1 …                                    stop after the checks
+set -euo pipefail
+repo="$(cd "$(dirname "$0")/../.." && pwd)"
+
+host=${1:?usage: flash <host> [/dev/disk/by-id/usb-…]}
+
+if [ $# -lt 2 ]; then
+  echo "USB disks (pass the by-id path):"
+  for id in /dev/disk/by-id/usb-*; do
+    [ -e "$id" ] || continue
+    case "$id" in *-part[0-9]*) continue ;; esac
+    echo "  $id  $(lsblk -dno SIZE,MODEL "$(readlink -f "$id")")"
+  done
+  exit 0
+fi
+
+id=$2
+fail() { echo "Refused: $*" >&2; exit 1; }
+[[ $id == /dev/disk/by-id/* ]] || fail "give the disk as /dev/disk/by-id/…, not $id"
+dev=$(readlink -m "$id")
+name=$(lsblk -dno NAME "$dev") || fail "$id is not a disk"
+[ "$(lsblk -dno TRAN "$dev")" = usb ] || fail "$id is not attached via USB"
+[ -z "$(lsblk -no MOUNTPOINTS "$dev" | tr -d '[:space:]')" ] || fail "$id has mounted partitions; unmount them first"
+system=$(lsblk -no PKNAME "$(findmnt -no SOURCE /)" | head -1)
+[ "$name" != "$system" ] || fail "$id is the system disk"
+
+echo "Target: $id"
+echo "        $(lsblk -dno SIZE,MODEL "$dev")"
+[ -z "${FLASH_CHECK_ONLY:-}" ] || { echo "Checks passed"; exit 0; }
+
+read -r -p "Everything on this disk will be erased. Type the host name ($host) to go on: " answer
+[ "$answer" = "$host" ] || fail "confirmation did not match"
+
+cd "$repo"
+export WZ_DOCKER_ARGS="--device $dev:/dev/target --group-add $(stat -c %g "$dev")"
+exec tools/wz ansible-playbook bootstrap/raspberry-pi/flash.yml \
+  -i ansible/inventory -i /private/ansible/inventory -l "$host" -e flash_target=/dev/target

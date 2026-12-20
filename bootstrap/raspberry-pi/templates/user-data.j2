@@ -1,0 +1,25 @@
+#cloud-config
+# First boot (stage 1): hostname, admin user with SSH keys only, hardened sshd.
+# Rendered by flash.yml from the inventory; written to the boot partition.
+hostname: {{ inventory_hostname }}
+users:
+  - name: {{ admin_user }}
+    gecos: Homelab admin
+    groups: [adm, sudo, users, video, netdev]
+    shell: /bin/bash
+    sudo: "ALL=(ALL) NOPASSWD:ALL"
+    lock_passwd: true
+    ssh_authorized_keys: {{ ssh_authorized_keys | to_json }}
+disable_root: true
+ssh_pwauth: false
+timezone: {{ timezone }}
+write_files:
+  - path: /etc/ssh/sshd_config.d/10-homelab.conf
+    permissions: "0644"
+    content: |
+      # Key login only; post-quantum hybrid key exchange only
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+      PermitRootLogin no
+      AllowUsers {{ admin_user }}
+      KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com

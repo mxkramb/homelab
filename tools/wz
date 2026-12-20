@@ -3,10 +3,12 @@
 # The host only needs Docker. The container lives for this one command (ADR 0009).
 # Works in the Git repo of the current folder (also ../homelab-private), otherwise in this repo.
 # age key: .secrets/age-key.txt in this repo (git-ignored, mounted read-only) or variable SOPS_AGE_KEY.
+# The private repo ../homelab-private, if present, is mounted read-only at /private (inventory).
+# WZ_DOCKER_ARGS adds docker options, e.g. a --device for flashing.
 set -euo pipefail
 toolkit="$(cd "$(dirname "$0")/.." && pwd)"
 repo="$(git rev-parse --show-toplevel 2>/dev/null || echo "$toolkit")"
-image="homelab-tools:$(sha256sum "$toolkit/tools/container/Dockerfile" "$toolkit/tools/container/requirements.txt" | sha256sum | cut -c1-12)"
+image="homelab-tools:$(sha256sum "$toolkit/tools/container/Dockerfile" "$toolkit/tools/container/requirements.txt" "$toolkit/tools/container/entrypoint.sh" | sha256sum | cut -c1-12)"
 
 if ! docker image inspect "$image" >/dev/null 2>&1; then
   docker build -q -t "$image" "$toolkit/tools/container" >/dev/null
@@ -14,6 +16,9 @@ fi
 
 secrets=()
 [ -d "$toolkit/.secrets" ] && secrets=(-v "$toolkit/.secrets:/secrets:ro")
+private=()
+[ -d "$toolkit/../homelab-private" ] && private=(-v "$(cd "$toolkit/../homelab-private" && pwd):/private:ro")
+read -r -a extra <<< "${WZ_DOCKER_ARGS:-}"
 
 # Cache for pre-commit environments, owned by the calling user
 if ! docker volume inspect homelab-tools-cache >/dev/null 2>&1; then
@@ -33,6 +38,8 @@ exec docker run --rm "${tty[@]}" \
   -v "$repo:/repo" \
   -v "$toolkit:/toolkit:ro" \
   "${secrets[@]}" \
+  "${private[@]}" \
+  "${extra[@]}" \
   -v homelab-tools-cache:/cache \
   --tmpfs /tmp/home:uid="$(id -u)" \
   "$image" "$@"

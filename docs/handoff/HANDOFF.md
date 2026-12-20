@@ -7,8 +7,8 @@ As of: 2026-12-20
 - Phase 1 (inventory) and phase 2 (architecture) are done, the architecture is approved.
 - Phase 3, step 0 (repo foundation) is done: docs, ADRs 0001–0009, tool container, pre-commit, SOPS with post-quantum age.
 - Repo content translated to English (owner decision 2026-12-20).
-- Remotes set (`origin` on GitHub, both repos private for now). Nothing pushed yet.
-- Step 1 started: Raspberry Pi OS Lite 2026-12-18 (Trixie) downloaded into the tool cache volume (`/cache/images`), SHA256 verified.
+- Remotes set (`origin` on GitHub, both repos private for now). Pushed to `main` on 2026-12-20.
+- Step 1 built and tested against an image file (not yet on hardware): `bootstrap/raspberry-pi/` with host wrapper `flash`, play `flash.yml`, `write-disk.sh`, templates, `MANUAL.md`, tests. Findings from the image are in the implementation plan, step 1.
 - The detailed history up to 2026-12-20 and everything private live in the private repo `../homelab-private` (`docs/handoff/`).
 
 ## Important for the next session
@@ -17,9 +17,12 @@ As of: 2026-12-20
 - Tools only in the container: `tools/wz <command>` (ADR 0009). Nothing is installed on the laptop. `tools/wz` works in the Git repo of the current folder, so also in `../homelab-private`; there this repo is mounted at `/toolkit`, the key read-only at `/secrets`.
 - age key: `.secrets/age-key.txt` (git-ignored, copy in KeePass). Never print it.
 - gitleaks does not know post-quantum age keys; custom rule in `.gitleaks.toml`.
+- `tools/wz` mounts `../homelab-private` read-only at `/private` (inventory) and takes extra docker options from `WZ_DOCKER_ARGS` (used for `--device` when flashing).
 - Once OS and SSH run on the Pi 5, the agent may check and debug there on its own. The Pi 4 stays read-only.
 
 ## Next step
 
-1. Step 1 of the implementation plan: inspect cloud-init in the downloaded image, then templates, flash play and manual guide (`bootstrap/raspberry-pi/`), test against an image file.
-2. Push only with the owner's approval.
+1. Owner: copy `.secrets/ssh/homelab_ed25519` (admin SSH key, ed25519, no passphrase) into KeePass. Its public key is in `../homelab-private/ansible/inventory/group_vars/all.yml`.
+2. Flash the real NVMe (`bootstrap/raspberry-pi/flash pi5 …`), first boot on the Pi 5, check SSH and `cloud-init status`.
+3. SSH from the tool container works (nss_wrapper entrypoint); the admin key is at `/repo/.secrets/ssh/` there.
+4. Commit and push only with the owner's approval.

@@ -1,0 +1,3 @@
+# NoCloud seed. A new instance ID makes cloud-init run its first-boot setup again.
+dsmode: local
+instance-id: {{ inventory_hostname }}-{{ rpi_image.version }}

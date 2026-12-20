@@ -1,0 +1,62 @@
+# Stage 0: flash a Raspberry Pi disk from the laptop. Runs in the tool container.
+# Normally started by bootstrap/raspberry-pi/flash, which picks and checks the USB disk.
+#   ansible-playbook bootstrap/raspberry-pi/flash.yml -i ansible/inventory \
+#     -i /private/ansible/inventory -l pi5 -e flash_target=/dev/target
+- name: Flash Raspberry Pi OS with cloud-init seed
+  hosts: raspberry_pi
+  connection: local
+  gather_facts: false
+  vars_files:
+    - image.yml
+  vars:
+    image_dir: /cache/images
+    flash_target: ""
+  tasks:
+    - name: Check the inputs
+      ansible.builtin.assert:
+        that:
+          - ansible_play_hosts | length == 1
+          - flash_target | length > 0
+          - ssh_authorized_keys | default([]) | length > 0
+          - system_partition.percent | int > 0
+        fail_msg: one host per run, flash_target set, ssh_authorized_keys in the inventory
+
+    - name: Download the image and verify its SHA256
+      ansible.builtin.get_url:
+        url: "{{ rpi_image.url }}"
+        dest: "{{ image_dir }}/{{ rpi_image.file }}"
+        checksum: "sha256:{{ rpi_image.sha256 }}"
+        mode: "0644"
+
+    - name: Create a folder for the boot files
+      ansible.builtin.tempfile:
+        state: directory
+      register: boot_files
+
+    - name: Render the boot files
+      ansible.builtin.template:
+        src: "templates/{{ item.src }}"
+        dest: "{{ boot_files.path }}/{{ item.dest }}"
+        mode: "0644"
+      loop:
+        - {src: user-data.j2, dest: user-data}
+        - {src: network-config.j2, dest: network-config}
+        - {src: meta-data.j2, dest: meta-data}
+        - {src: config.txt.j2, dest: config.txt.append}
+
+    - name: Write the disk
+      ansible.builtin.command:
+        argv:
+          - "{{ playbook_dir }}/write-disk.sh"
+          - "{{ image_dir }}/{{ rpi_image.file }}"
+          - "{{ flash_target }}"
+          - "{{ boot_files.path }}"
+          - "{{ system_partition.percent }}"
+          - "{{ system_partition.min_gib }}"
+          - "{{ system_partition.max_gib }}"
+      changed_when: true
+
+    - name: Remove the boot files
+      ansible.builtin.file:
+        path: "{{ boot_files.path }}"
+        state: absent

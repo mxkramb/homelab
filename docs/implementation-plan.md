@@ -42,42 +42,46 @@ Goal: the repo produces a bootable NVMe. Once plugged in, the Pi 5 appears on th
 | File | Content |
 |---|---|
 | `bootstrap/raspberry-pi/image.yml` | Raspberry Pi OS Lite 64-bit (Trixie): pinned version, URL, SHA256. Renovate bumps the version via pull request |
-| `bootstrap/raspberry-pi/templates/user-data.j2` | `#cloud-config`: hostname, user, two public SSH keys, no password, SSH on |
+| `bootstrap/raspberry-pi/templates/user-data.j2` | `#cloud-config`: hostname, admin user, public SSH keys, no password, hardened sshd with post-quantum key exchange only |
 | `bootstrap/raspberry-pi/templates/network-config.j2` | netplan: DHCP on `eth0` |
 | `bootstrap/raspberry-pi/templates/meta-data.j2` | instance ID (a new ID forces a new cloud-init run) |
-| `bootstrap/raspberry-pi/templates/config.txt.j2` | additions for the N16: `dtparam=pciex1`, PCIe Gen 2 |
-| `bootstrap/raspberry-pi/flash.yml` | Ansible play for the laptop |
-| `ansible/inventory/host_vars/pi5.yml` | hostname, expected disk size, size of the `scratch` partition |
+| `bootstrap/raspberry-pi/templates/config.txt.j2` | additions for the N16: `dtparam=pciex1` (PCIe Gen 2 is the default) |
+| `bootstrap/raspberry-pi/flash` | host wrapper: lists USB disks, checks the target, asks for confirmation, starts the play in the tool container |
+| `bootstrap/raspberry-pi/flash.yml` | Ansible play: checks inputs and disk size, downloads and verifies the image, renders the boot files |
+| `bootstrap/raspberry-pi/write-disk.sh` | writes image, partitions and boot files; no root, no loop devices (sfdisk, offsets, mtools) |
+| `ansible/inventory/group_vars/all.yml` | admin user, size rule for the system partition (50 %, 64–384 GiB); the public SSH key comes from the private inventory |
 
-Raspberry Pi OS Trixie ships cloud-init. The files `user-data`, `network-config` and `meta-data` sit on the FAT boot partition next to `config.txt` ([Raspberry Pi News](https://raspberrypi.com/news/cloud-init-on-raspberry-pi-os), [Hackster](https://www.hackster.io/news/raspberry-pi-aims-for-more-flexible-os-configuration-with-a-move-to-cloud-init-4394fd2c5adc)).
+Raspberry Pi OS Trixie ships cloud-init ([Raspberry Pi News](https://raspberrypi.com/news/cloud-init-on-raspberry-pi-os)). Checked in the 2026-12-18 image:
+
+- cloud-init 25.2, datasource NoCloud seeded from the boot partition (`user-data`, `network-config`, `meta-data`).
+- Without a `users` entry the image creates the locked default user `pi`; the template replaces it.
+- SSH is turned on by an empty file `ssh` on the boot partition (`sshswitch.service`); host keys are created on first boot (`regenerate_ssh_host_keys.service`).
+- Growing `/` is not done by cloud-init: an initramfs script grows partition 2 to the end of the disk if `cmdline.txt` contains ` resize`. The play removes that flag and sizes partitions and file systems itself before the first boot. Side effect: the disk ID is not randomized on first boot; it stays the image's ID, which only matters with two such disks in one machine.
+- Partition sizes follow the disk: the system partition gets 50 % of it, at least 64 GiB and at most 384 GiB, scratch the rest (at least 16 GiB). 128 GB gives 64 + 54 GiB, 1 TB 384 + 546 GiB.
+- The kernel parameters for k3s (`cgroup_memory=1 cgroup_enable=memory`) are set here already, which saves a reboot in step 2.
 
 ### Flash play flow
 
-1. Download the image (unless cached) and verify the SHA256. Abort on mismatch.
-2. List all USB disks with by-id, model and size.
-3. The **owner** types the by-id of the target disk. The play aborts if it is mounted, is the laptop's system disk, is not attached via USB or does not match the expected size.
-4. Final confirmation with model and size, then write.
-5. Create partition 3 (ext4, label `scratch`) at the end of the disk, so `/` only grows up to it on first boot.
-6. Write the files from the templates onto the boot partition.
+1. `bootstrap/raspberry-pi/flash pi5` lists all USB disks with by-id, model and size.
+2. The **owner** runs it again with the by-id of the target disk. It aborts if the path is not a by-id path, the disk is mounted, is the laptop's system disk or is not attached via USB.
+3. Final confirmation with model and size: the owner types the host name.
+4. In the tool container, the play checks the inputs, downloads the image (unless cached) and verifies the SHA256, then renders the boot files.
+5. `write-disk.sh` writes the image, grows partition 2 to the size from the rule above, creates partition 3 (ext4, label `scratch`) up to the end of the disk and writes the boot files.
 
 Then the **owner**: NVMe into the N16, power on the Pi 5. From here on, checks run via SSH.
 
 ### Manual route (`bootstrap/raspberry-pi/MANUAL.md`)
 
-1. Raspberry Pi Imager: device Pi 5, Raspberry Pi OS Lite 64-bit, target the NVMe in the USB adapter.
-2. Customization in Imager: hostname, user, SSH with key only. Imager 2.0 turns this into cloud-init files.
-3. Then replace the generated `user-data` and `network-config` on the boot partition with the files from the repo and add the N16 lines to `config.txt`.
-4. Create the `scratch` partition: this is where it differs from the play. The guide lists the commands (`parted`, `mkfs.ext4`). This must happen before the first boot, otherwise `/` takes the whole disk.
+Raspberry Pi Imager writes the image, then the same layout and boot files by hand (`parted`, `resize2fs`, `mkfs.ext4`, edit `cmdline.txt` and `config.txt`). This must happen before the first boot.
 
 ### Verification
 
-- Test in CI: the play writes to an image file. A test then checks the partition table, labels and the content of the boot files.
+- Test: `tools/wz bootstrap/raspberry-pi/test_write_disk.sh` runs the play against a sparse image file and checks partition table, file systems, labels and boot files (about 15 s with the image cached). `bootstrap/raspberry-pi/test_flash_guard.sh` checks the disk safety checks with stubbed `lsblk`.
 - On the hardware: the Pi 5 boots from the NVMe, is reachable via SSH as `pi5`, `cloud-init status` reports `done`.
 
 ### Risks, to be settled on the device
 
 - Does a factory-new Pi 5 boot straight from the NVMe on the N16? Depending on the firmware it may first need an EEPROM update or `BOOT_ORDER`. If not: boot once from a microSD with Raspberry Pi OS, update the EEPROM and set `BOOT_ORDER=0xf416`, remove the card. The guide describes this as a first-boot step.
-- Whether Trixie grows `/` via cloud-init or its own service is checked during the build; partition 3 limits the growth either way.
 
 ## Step 2: Node base
 
@@ -85,7 +89,7 @@ Then the **owner**: NVMe into the N16, power on the Pi 5. From here on, checks r
 - Ansible roles:
   - `base`: packages, time zone, `unattended-upgrades` for security only without reboot, SSH hardening.
   - `write-reduction`: journald in RAM only, no rsyslog, `noatime`, zram instead of a swap file, `fstrim.timer`.
-  - `k3s-prereqs`: `cgroup_memory=1 cgroup_enable=memory` in `cmdline.txt`, mount of the `scratch` partition.
+  - `k3s-prereqs`: check the kernel parameters set at flashing (`cgroup_memory=1 cgroup_enable=memory`), mount of the `scratch` partition.
   - `firmware`: check the EEPROM version, `BOOT_ORDER=0xf416`.
 - `ansible/verify.yml`: checks state and settings (extended in every later step).
 - Acceptance test as a play: a few hours of fio with checksums under CPU load, while watching the kernel log, SMART, temperature and `vcgencmd get_throttled`.

@@ -1,0 +1,6 @@
+# Test values only, used by test_write_disk.sh instead of the private inventory
+system_partition: {percent: 50, min_gib: 4, max_gib: 10}
+timezone: Etc/UTC
+ssh_authorized_keys:
+  - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHRlc3Qta2V5LW5vdC1yZWFsLXRlc3Qta2V5LW5vdA test-key-1
+  - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHRlc3Qta2V5LW5vdC1yZWFsLXRlc3Qta2V5LXR3bw test-key-2
