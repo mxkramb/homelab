@@ -4,7 +4,7 @@ A production-grade Kubernetes homelab, fully declarative: GitOps with Argo CD, G
 
 It replaces a Docker Compose setup on a Raspberry Pi 4. The first server is a Raspberry Pi 5; more nodes (the Pi 4, later an x86 VM) join over time.
 
-Status: step 1 of 12 in progress (flashing works against an image file). Nothing on hardware yet.
+Status: step 1 of 12 done: the Pi 5 boots from NVMe, set up by cloud-init, reachable via SSH. Next: node base with Ansible (step 2).
 
 ## Layout
 

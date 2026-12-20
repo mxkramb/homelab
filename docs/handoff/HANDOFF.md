@@ -8,7 +8,8 @@ As of: 2026-12-20
 - Phase 3, step 0 (repo foundation) is done: docs, ADRs 0001–0009, tool container, pre-commit, SOPS with post-quantum age.
 - Repo content translated to English (owner decision 2026-12-20).
 - Remotes set (`origin` on GitHub, both repos private for now). Pushed to `main` on 2026-12-20.
-- Step 1: the Pi 5 NVMe (128 GB) was flashed on 2026-12-20 and checked read-only (64 GiB system, 54 GiB scratch, boot files in place); first boot on the Pi 5 still pending. Built from `bootstrap/raspberry-pi/` with host wrapper `flash`, play `flash.yml`, `write-disk.sh`, templates, `MANUAL.md`, tests. Findings from the image are in the implementation plan, step 1.
+- Step 1 done 2026-12-20: the Pi 5 boots from the NVMe in slot 4 of the N16 (no EEPROM change needed), cloud-init `done`, SSH as `admin` with the key from `.secrets/ssh/` (host key in `.secrets/ssh/known_hosts`), sshd hardened with post-quantum key exchange only, no `pi` user, Wi-Fi connected (no Ethernet for now), memory cgroup active, 64 GiB system + 54.7 GiB scratch (not mounted yet), 29.6 °C, no throttling, no failed units. Built from `bootstrap/raspberry-pi/`; findings from the image are in the implementation plan, step 1.
+- Known: cloud-init reports `degraded done` only because the image's `cloud.cfg` lists a module that does not exist (`netplan_nm_patch`); harmless, a bug of the image.
 - The detailed history up to 2026-12-20 and everything private live in the private repo `../homelab-private` (`docs/handoff/`).
 
 ## Important for the next session
@@ -22,8 +23,7 @@ As of: 2026-12-20
 
 ## Next step
 
-0. Wi-Fi added 2026-12-20 (the Pi 5 has no Ethernet for now): credentials SOPS-encrypted in the private inventory; disk flashed again with them. Reach the Pi as `pi5.local` (avahi).
-1. Owner: copy `.secrets/ssh/homelab_ed25519` (admin SSH key, ed25519, no passphrase) into KeePass. Its public key is in `../homelab-private/ansible/inventory/group_vars/all.yml`.
-2. Owner: NVMe into the N16, power on the Pi 5. Then check SSH (`admin@pi5` with the key from `.secrets/ssh/`), `cloud-init status`, `lsblk -f`. If it does not boot from NVMe: EEPROM `BOOT_ORDER`, see `bootstrap/raspberry-pi/MANUAL.md`, section 5.
-3. SSH from the tool container works (nss_wrapper entrypoint); the admin key is at `/repo/.secrets/ssh/` there.
+1. Owner: copy `.secrets/ssh/homelab_ed25519` (admin SSH key, ed25519, no passphrase) into KeePass if not done yet.
+2. Step 2 of the implementation plan (node base with Ansible), including clearing the Wi-Fi password from the boot partition and mounting `scratch`.
+3. SSH from the tool container: `tools/wz ssh -i /repo/.secrets/ssh/homelab_ed25519 -o UserKnownHostsFile=/repo/.secrets/ssh/known_hosts -o HostKeyAlias=pi5 admin@<address of pi5.local>`. The container cannot resolve `.local` names; resolve on the host with `getent hosts pi5.local`. Step 2 should make this an Ansible inventory setting.
 4. Commit and push once a package is done and checked for private data; making a repo public only with the owner's approval.
