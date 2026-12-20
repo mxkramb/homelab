@@ -59,7 +59,7 @@ Raspberry Pi OS Trixie ships cloud-init ([Raspberry Pi News](https://raspberrypi
 - Growing `/` is not done by cloud-init: an initramfs script grows partition 2 to the end of the disk if `cmdline.txt` contains ` resize`. The play removes that flag and sizes partitions and file systems itself before the first boot. Side effect: the disk ID is not randomized on first boot; it stays the image's ID, which only matters with two such disks in one machine.
 - The image's `cloud.cfg` (package cloud-init 25.2-1~bpo13+1+rpt20) still lists the module `netplan_nm_patch`, which that package no longer ships; every boot then ends as `degraded done`. `write-disk.sh` drops listed modules that do not exist in the image (via `debugfs`, offline), so newer images without the bug are left alone.
 - Partition sizes follow the disk: the system partition gets 50 % of it, at least 64 GiB and at most 384 GiB, scratch the rest (at least 16 GiB). 128 GB gives 64 + 54 GiB, 1 TB 384 + 546 GiB.
-- The kernel parameters for k3s (`cgroup_memory=1 cgroup_enable=memory`) are set here already, which saves a reboot in step 2.
+- The kernel parameters for k3s (`cgroup_enable=cpuset cgroup_memory=1 cgroup_enable=memory`) are set here already, which saves a reboot in step 2.
 
 ### Flash play flow
 
@@ -91,7 +91,7 @@ Raspberry Pi Imager writes the image, then the same layout and boot files by han
   - `base`: packages, time zone, `unattended-upgrades` for security only without reboot, SSH hardening.
   - `cloud-init-seed`: remove the Wi-Fi password from `network-config` on the boot partition (FAT, world-readable) once the node is set up; NetworkManager keeps its own root-only copy.
   - `write-reduction`: journald in RAM only, no rsyslog, `noatime`, zram instead of a swap file, `fstrim.timer`.
-  - `k3s-prereqs`: check the kernel parameters set at flashing (`cgroup_memory=1 cgroup_enable=memory`), mount of the `scratch` partition.
+  - `k3s-prereqs`: check the kernel parameters set at flashing (`cgroup_enable=cpuset cgroup_memory=1 cgroup_enable=memory`), mount of the `scratch` partition.
   - `firmware`: check the EEPROM version, `BOOT_ORDER=0xf416`.
 - `ansible/verify.yml`: checks state and settings (extended in every later step).
 - Acceptance test as a play: a few hours of fio with checksums under CPU load, while watching the kernel log, SMART, temperature and `vcgencmd get_throttled`.
@@ -105,11 +105,22 @@ Findings on the Pi 5 (2026-12-20), see `ansible/README.md` for the roles:
 - The bootloader was one release behind and booted with `BOOT_ORDER=0xf461` (SD first). Updated, now `0xf416`.
 - First run 9 changes and one reboot, second run 0 changes, `verify.yml` 15 of 15. Acceptance test: passed: 75.6 GB written and 75.2 GB verified by checksum under full CPU load, SoC at most 69.7 °C, NVMe at most 45 °C (warning threshold 80 °C), no throttling, no under-voltage, no SMART or kernel errors.
 
-## Step 3: k3s
+## Step 3: k3s (done 2026-12-20)
 
 - Official collection `k3s-io/k3s-ansible`, pinned version. Traefik off, pod log limits, local-path with volume type `local`.
 - Reset play: removes k3s and everything above it, so steps 3 to 8 can be repeated without flashing.
 - Done when: node `Ready`, reset and rerun produce the same state.
+
+Findings (k3s v1.37.4+k3s1, collection 1.3.0, see `ansible/README.md`):
+
+- The collection is not on Galaxy; it is installed from Git, pinned by commit, in `tools/container/requirements.yml`. Its dependencies (community.general, ansible.posix, ansible.utils) are pinned there too instead of resolved at build time.
+- Its Raspberry Pi role adds `cgroup_enable=cpuset` and reboots with a 60 s timeout. Flashing now sets that parameter too, and `k3s_prereqs` adds missing ones with its own reboot, so the collection finds nothing to do.
+- It runs the install script on every run and reports a change (upstream design); k3s is not restarted (checked: same start time and 0 restarts over three runs). A repeat run therefore reports 1 change, not 0.
+- The install script itself is downloaded unpinned from get.k3s.io on first install; it verifies the pinned k3s binary by checksum. The collection's airgap mode would avoid the download; not needed for now.
+- The bundled StorageClass `local-path` already creates volumes of type `local` (annotation `defaultVolumeType`), as Velero needs. For step 5: k3s rewrites its local-path ConfigMap, so the second path for `local-scratch` needs either the provisioner from GitOps with k3s `local-storage` disabled, or a separate provisioner instance.
+- k3s 1.37 ships the Gateway API CRDs (Helm job `gateway-api-crd`). For step 5: check whether Envoy Gateway's CRD version matches, otherwise disable the bundled ones.
+- Additionally: Secrets encrypted at rest (`secrets-encryption`), config and kubeconfig readable by root only, kubeconfig never leaves the node.
+- Result: node `Ready`, `verify.yml` 23 of 23, reset and rebuild in about 2 minutes with an identical state (versions, images, StorageClass, CRDs, configuration checksum).
 
 ## Step 4: GitOps
 

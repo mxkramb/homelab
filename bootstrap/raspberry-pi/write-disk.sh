@@ -86,7 +86,7 @@ fi
 
 boot="$target@@$(( p1_start * 512 ))"
 mtype -i "$boot" ::/cmdline.txt | tr -d '\n' | sed 's/ resize//' > "$work/cmdline.txt"
-grep -q cgroup_enable=memory "$work/cmdline.txt" || printf ' cgroup_memory=1 cgroup_enable=memory' >> "$work/cmdline.txt"
+grep -q cgroup_enable=memory "$work/cmdline.txt" || printf ' cgroup_enable=cpuset cgroup_memory=1 cgroup_enable=memory' >> "$work/cmdline.txt"
 echo >> "$work/cmdline.txt"
 mtype -i "$boot" ::/config.txt > "$work/config.txt"
 grep -q '^# --- homelab' "$work/config.txt" || cat "$files/config.txt.append" >> "$work/config.txt"

@@ -1,21 +1,30 @@
-- name: Read the kernel command line and cgroup controllers
-  ansible.builtin.slurp:
-    src: "{{ item }}"
-  loop:
-    - /proc/cmdline
-    - /sys/fs/cgroup/cgroup.controllers
-  register: k3s_prereqs_kernel
+# cgroup kernel parameters for k3s. Set at flashing already (bootstrap/raspberry-pi);
+# this covers nodes flashed before that, so the k3s collection finds nothing to change
+# and does not reboot on its own.
+- name: Kernel parameters for k3s
+  ansible.builtin.replace:
+    path: /boot/firmware/cmdline.txt
+    regexp: '^(\S(?!.*\b{{ item }}\b).*)$'
+    replace: '\1 {{ item }}'
+  loop: "{{ k3s_prereqs_kernel_params }}"
+  notify: Reboot
 
-- name: Memory cgroup is on (set at flashing, bootstrap/raspberry-pi)
-  vars:
-    cmdline: "{{ k3s_prereqs_kernel.results[0].content | b64decode }}"
-    controllers: "{{ (k3s_prereqs_kernel.results[1].content | b64decode).split() }}"
+- name: Reboot now if the kernel parameters changed
+  ansible.builtin.meta: flush_handlers
+
+- name: Read the cgroup controllers
+  ansible.builtin.slurp:
+    src: /sys/fs/cgroup/cgroup.controllers
+  register: k3s_prereqs_controllers
+
+- name: Memory and cpuset cgroups are on
   ansible.builtin.assert:
     that:
-      - "'cgroup_memory=1' in cmdline"
-      - "'cgroup_enable=memory' in cmdline"
       - "'memory' in controllers"
+      - "'cpuset' in controllers"
     quiet: true
+  vars:
+    controllers: "{{ (k3s_prereqs_controllers.content | b64decode).split() }}"
 
 - name: Mount the scratch partition
   ansible.builtin.template:

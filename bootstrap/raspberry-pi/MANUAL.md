@@ -37,7 +37,7 @@ Mount `/dev/sdX1`, then:
 
 1. Copy `user-data`, `network-config` and `meta-data` from step 1 over the existing files.
 2. Create an empty file `ssh` (turns on SSH at first boot).
-3. `cmdline.txt` (one line): remove ` resize`, append ` cgroup_memory=1 cgroup_enable=memory`.
+3. `cmdline.txt` (one line): remove ` resize`, append ` cgroup_enable=cpuset cgroup_memory=1 cgroup_enable=memory`.
 4. Append to `config.txt`:
 
    ```ini

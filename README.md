@@ -4,7 +4,7 @@ A production-grade Kubernetes homelab, fully declarative: GitOps with Argo CD, G
 
 It replaces a Docker Compose setup on a Raspberry Pi 4. The first server is a Raspberry Pi 5; more nodes (the Pi 4, later an x86 VM) join over time.
 
-Status: step 2 of 12 done: the Pi 5 boots from NVMe, set up by cloud-init, node base by Ansible (hardening, write reduction, firmware), hardware acceptance test passed. Next: k3s (step 3).
+Status: step 3 of 12 done: the Pi 5 boots from NVMe, set up by cloud-init, node base by Ansible, hardware acceptance test passed, k3s running (reset and rebuild in about 2 minutes). Next: GitOps with Argo CD (step 4).
 
 ## Layout
 
@@ -66,7 +66,7 @@ tools/wz pre-commit run --all-files
 
 ## Ansible
 
-Prepare the nodes: `tools/ansible-run ansible-playbook ansible/site.yml`, check them: `ansible/verify.yml`. Details in [ansible/README.md](ansible/README.md).
+Prepare the nodes and install k3s: `tools/ansible-run ansible-playbook ansible/site.yml`, check them: `ansible/verify.yml`, delete the cluster: `ansible/reset.yml`. Details in [ansible/README.md](ansible/README.md).
 
 ## Tools
 

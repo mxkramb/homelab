@@ -44,7 +44,7 @@ ok "scratch file system is clean"     'e2fsck -fn "$disk?offset=$(( p3 * 512 ))"
 boot="$disk@@$(( p1 * 512 ))"
 cmdline=$(mtype -i "$boot" ::/cmdline.txt)
 ok "cmdline: no resize"               '! grep -q " resize" <<<"$cmdline"'
-ok "cmdline: memory cgroup"           'grep -q "cgroup_memory=1 cgroup_enable=memory" <<<"$cmdline"'
+ok "cmdline: cgroups for k3s"         'grep -q "cgroup_enable=cpuset cgroup_memory=1 cgroup_enable=memory" <<<"$cmdline"'
 ok "cmdline: one line"                '[ "$(printf "%s\n" "$cmdline" | wc -l)" -eq 1 ]'
 ok "config.txt: pciex1 for pi5"       'mtype -i "$boot" ::/config.txt | grep -A3 "^\[pi5\]" | grep -q "^dtparam=pciex1"'
 ok "ssh switch file"                  'mdir -i "$boot" -b ::/ | grep -qx "::/ssh"'

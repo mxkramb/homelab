@@ -1,0 +1,15 @@
+# Removes k3s and everything in the cluster (k3s-ansible reset), the node base stays.
+# Then ansible/site.yml rebuilds the cluster; steps 3 to 8 repeat without flashing.
+#   tools/ansible-run ansible-playbook ansible/reset.yml -e reset_confirm=<server name>
+- name: Confirm the reset
+  hosts: server
+  gather_facts: false
+  tasks:
+    - name: Reset only with the server name as confirmation
+      ansible.builtin.assert:
+        that: reset_confirm | default('') == inventory_hostname
+        fail_msg: "This deletes the cluster with all its data. Confirm with -e reset_confirm={{ inventory_hostname }}"
+        quiet: true
+
+- name: Reset k3s
+  ansible.builtin.import_playbook: k3s.orchestration.reset

@@ -8,7 +8,7 @@
 set -euo pipefail
 toolkit="$(cd "$(dirname "$0")/.." && pwd)"
 repo="$(git rev-parse --show-toplevel 2>/dev/null || echo "$toolkit")"
-image="homelab-tools:$(sha256sum "$toolkit/tools/container/Dockerfile" "$toolkit/tools/container/requirements.txt" "$toolkit/tools/container/entrypoint.sh" | sha256sum | cut -c1-12)"
+image="homelab-tools:$(sha256sum "$toolkit/tools/container/Dockerfile" "$toolkit/tools/container/requirements.txt" "$toolkit/tools/container/requirements.yml" "$toolkit/tools/container/entrypoint.sh" | sha256sum | cut -c1-12)"
 
 if ! docker image inspect "$image" >/dev/null 2>&1; then
   docker build -q -t "$image" "$toolkit/tools/container" >/dev/null

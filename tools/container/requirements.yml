@@ -1,0 +1,18 @@
+# Ansible collections in the tool image, pinned versions (ADR 0004); Renovate bumps them.
+collections:
+  # Reads *.sops.yaml vars files (ADR 0003)
+  - name: community.sops
+    version: "==2.5.2"
+  - name: community.library_inventory_filtering_v1  # dependency of community.sops
+    version: "==1.1.5"
+  # Official k3s installer (ADR 0002), not on Galaxy; pinned by commit (tag 1.3.0)
+  - name: https://github.com/k3s-io/k3s-ansible.git
+    type: git
+    version: 35b8e149906f6c6aff503c51c9d18eeaba629591
+  # Dependencies of k3s-ansible, pinned here instead of resolved at build time
+  - name: community.general
+    version: "==14.1.0"
+  - name: ansible.posix
+    version: "==2.2.2"
+  - name: ansible.utils
+    version: "==6.1.1"

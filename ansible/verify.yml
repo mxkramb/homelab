@@ -37,25 +37,31 @@
       not throttled: >-
         vcgencmd get_throttled | grep -qx 'throttled=0x0'
   tasks:
-    - name: Run the checks
-      ansible.builtin.shell:
-        cmd: "set -o pipefail; {{ item.value }}"
-        executable: /bin/bash
-      loop: >-
-        {{ checks | dict2items }}
-      loop_control:
-        label: "{{ item.key }}"
-      register: >-
-        verify_results
-      changed_when: >-
-        false
-      failed_when: >-
-        false
+    - name: Node checks
+      ansible.builtin.include_tasks: tasks/checks.yml
 
-    - name: Report
-      ansible.builtin.assert:
-        that: failed | length == 0
-        fail_msg: "failed: {{ failed | join(', ') }}"
-        success_msg: "all {{ verify_results.results | length }} checks passed"
-      vars:
-        failed: "{{ verify_results.results | rejectattr('rc', 'equalto', 0) | map(attribute='item.key') | list }}"
+- name: Verify k3s
+  hosts: server
+  become: true
+  gather_facts: false
+  vars:
+    checks:
+      k3s at the pinned version: >-
+        k3s --version | head -1 | grep -qF '{{ k3s_version }}'
+      node Ready: >-
+        [ "$(kubectl get node {{ inventory_hostname }} -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}')" = True ]
+      all pods running: >-
+        [ -n "$(kubectl get pods -A --no-headers)" ] && ! kubectl get pods -A --no-headers | grep -v -E ' (Running|Completed) '
+      no Traefik: >-
+        ! kubectl get pods -A --no-headers | grep -q traefik
+      pod logs capped at 2 x 10 MiB: >-
+        kubectl get --raw /api/v1/nodes/{{ inventory_hostname }}/proxy/configz | grep -q '"containerLogMaxSize":"10Mi","containerLogMaxFiles":2'
+      secrets encrypted at rest: >-
+        k3s secrets-encrypt status | grep -q 'Encryption Status: Enabled'
+      default StorageClass creates local volumes: >-
+        [ "$(kubectl get storageclass local-path -o jsonpath='{.metadata.annotations.defaultVolumeType}')" = local ]
+      config and kubeconfig readable by root only: >-
+        [ "$(stat -c %a /etc/rancher/k3s/config.yaml /etc/rancher/k3s/k3s.yaml | sort -u)" = 600 ]
+  tasks:
+    - name: K3s checks
+      ansible.builtin.include_tasks: tasks/checks.yml

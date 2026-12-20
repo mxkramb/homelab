@@ -1,1 +1,6 @@
 k3s_prereqs_scratch_mount: /srv/scratch
+# Same list as the k3s-ansible collection adds on a Raspberry Pi
+k3s_prereqs_kernel_params:
+  - cgroup_enable=cpuset
+  - cgroup_memory=1
+  - cgroup_enable=memory

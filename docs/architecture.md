@@ -63,7 +63,7 @@ The only manual step outside the code: provide the age key from KeePass.
 
 **N16 settings** per the vendor wiki ([EP-0180, oldid=15904](https://wiki.52pi.com/index.php?title=EP-0180&oldid=15904)): `dtparam=pciex1` in `config.txt`, EEPROM `BOOT_ORDER=0xf416`, PCIe Gen 2 (default). Whether the Pi 5 boots straight from the NVMe behind the board is proven by the boot test in the acceptance test. If not: boot partition on microSD, `/` on the NVMe; the card is only read at boot.
 
-**Kernel parameters for k3s:** `cgroup_memory=1 cgroup_enable=memory` in `cmdline.txt`. The Pi 4 lacks this today.
+**Kernel parameters for k3s:** `cgroup_enable=cpuset cgroup_memory=1 cgroup_enable=memory` in `cmdline.txt`. The Pi 4 lacks this today.
 
 ## 3. Storage
 

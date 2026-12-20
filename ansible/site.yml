@@ -1,4 +1,4 @@
-# Stage 2: node base. Idempotent; a second run reports no changes.
+# Node base and k3s. Idempotent; a second run reports no changes.
 #   tools/ansible-run ansible-playbook ansible/site.yml
 - name: Node base
   hosts: raspberry_pi
@@ -11,3 +11,26 @@
     - write_reduction
     - k3s_prereqs
     - firmware
+
+- name: K3s
+  ansible.builtin.import_playbook: k3s.orchestration.site
+
+- name: Wait until the cluster has settled
+  hosts: server
+  become: true
+  gather_facts: false
+  tasks:
+    # k3s applies its bundled manifests (e.g. Gateway API CRDs via a Helm job) after start
+    - name: Wait for the bundled add-ons, all pods running or completed
+      ansible.builtin.shell:
+        cmd: >-
+          set -o pipefail;
+          kubectl get jobs -n kube-system -o jsonpath='{.items[*].status.succeeded}' | grep -q 1
+          && [ -n "$(kubectl get pods -A --no-headers)" ]
+          && ! kubectl get pods -A --no-headers | grep -v -E ' (Running|Completed) '
+        executable: /bin/bash
+      register: site_settled
+      until: site_settled.rc == 0
+      retries: 60
+      delay: 5
+      changed_when: false

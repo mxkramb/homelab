@@ -1,0 +1,25 @@
+# k3s via the official collection k3s-io/k3s-ansible (ADR 0002), pinned in
+# tools/container/requirements.yml. Renovate bumps k3s_version.
+k3s_version: v1.37.4+k3s1
+
+# Agents join through the mDNS name of the first server
+api_endpoint: "{{ hostvars[groups['server'][0]]['ansible_host'] }}"
+
+# No token here: the first server generates one, the collection reads it from there.
+
+# The admin kubeconfig stays on the server (root, and the admin user's ~/.kube/config).
+# The collection would copy it to the control node only if kubectl were installed in the
+# tool container; it is not. kubectl runs on the node: tools/ansible-run ansible pi5 -a 'kubectl ...'
+k3s_server_config_mode: "0600"
+
+server_config_yaml: |
+  # Envoy Gateway is the only entry point (ADR 0005)
+  disable:
+    - traefik
+  # Fewer writes: at most 2 x 10 MiB logs per container (architecture, write load)
+  kubelet-arg:
+    - container-log-max-size=10Mi
+    - container-log-max-files=2
+  write-kubeconfig-mode: "0600"
+  # Secrets encrypted at rest in the datastore
+  secrets-encryption: true

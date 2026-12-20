@@ -1,0 +1,20 @@
+# Runs the shell checks in `checks` (name: command) and fails with the names of
+# those that did not exit 0. Used by verify.yml.
+- name: Run the checks
+  ansible.builtin.shell:
+    cmd: "set -o pipefail; {{ item.value }}"
+    executable: /bin/bash
+  loop: "{{ checks | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  register: checks_results
+  changed_when: false
+  failed_when: false
+
+- name: Report
+  ansible.builtin.assert:
+    that: failed | length == 0
+    fail_msg: "failed: {{ failed | join(', ') }}"
+    success_msg: "all {{ checks_results.results | length }} checks passed"
+  vars:
+    failed: "{{ checks_results.results | rejectattr('rc', 'equalto', 0) | map(attribute='item.key') | list }}"
