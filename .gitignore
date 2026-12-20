@@ -1,0 +1,26 @@
+# Secrets and local environment
+# Local age key (ADR 0003); backup in KeePass
+.secrets/
+.env
+.env.*
+!.env.example
+*.agekey
+keys.txt
+age.key
+*.pem
+*.key
+kubeconfig*
+*.kubeconfig
+
+# Raw measurement and inventory data (may contain IPs, hostnames, paths)
+raw/
+*.log
+
+# Editor
+.vscode/
+.idea/
+*.swp
+
+# Python
+__pycache__/
+.venv/

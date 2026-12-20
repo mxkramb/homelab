@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Git hook: runs pre-commit in the tool container.
+# Setup: ln -sf ../../tools/pre-commit-hook .git/hooks/pre-commit
+exec "$(git rev-parse --show-toplevel)/tools/wz" pre-commit run --hook-stage pre-commit

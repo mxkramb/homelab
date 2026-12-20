@@ -1,0 +1,19 @@
+# Architecture decision records (ADR)
+
+Format: [MADR](https://adr.github.io/madr/), kept short. One file per decision, numbered sequentially. A superseded decision is not deleted but marked "superseded by".
+
+Configuration points to the ADR with a short comment, e.g. `# ADR 0004`.
+
+| No. | Decision | Status |
+|---|---|---|
+| [0001](0001-record-architecture-decisions.md) | Record decisions as ADRs | accepted |
+| [0002](0002-k3s.md) | k3s as Kubernetes distribution | accepted |
+| [0003](0003-post-quantum-secrets.md) | Secrets with SOPS and age, post-quantum only | accepted |
+| [0004](0004-pinning-and-renovate.md) | Pin everything, Renovate with a 3-day wait | accepted |
+| [0005](0005-gateway-api.md) | Gateway API with Envoy Gateway instead of Ingress | accepted |
+| [0006](0006-keycloak.md) | Keycloak as login service | accepted |
+| [0007](0007-prometheus.md) | Prometheus for metrics | accepted |
+| [0008](0008-security-scanning.md) | OSV-Scanner, Kyverno, Kubescape | accepted |
+| [0009](0009-tools-in-container.md) | Tools in a container instead of on the host | accepted |
+
+Template: [template.md](template.md).

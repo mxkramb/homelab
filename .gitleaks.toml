@@ -1,0 +1,11 @@
+# gitleaks default rules plus custom rules.
+[extend]
+useDefault = true
+
+# gitleaks (v8.30.1) only knows classic age keys (AGE-SECRET-KEY-1…).
+# age v1.3 and later generates post-quantum keys with their own prefix (ADR 0003).
+[[rules]]
+id = "age-secret-key-pq"
+description = "Private age key (post-quantum)"
+regex = '''AGE-SECRET-KEY-PQ-1[0-9A-Z]{50,}'''
+keywords = ["age-secret-key-pq"]

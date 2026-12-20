@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Runs a command in the tool container, e.g.: tools/wz pre-commit run --all-files
+# The host only needs Docker. The container lives for this one command (ADR 0009).
+# Works in the Git repo of the current folder (also ../homelab-private), otherwise in this repo.
+# age key: .secrets/age-key.txt in this repo (git-ignored, mounted read-only) or variable SOPS_AGE_KEY.
+set -euo pipefail
+toolkit="$(cd "$(dirname "$0")/.." && pwd)"
+repo="$(git rev-parse --show-toplevel 2>/dev/null || echo "$toolkit")"
+image="homelab-tools:$(sha256sum "$toolkit/tools/container/Dockerfile" "$toolkit/tools/container/requirements.txt" | sha256sum | cut -c1-12)"
+
+if ! docker image inspect "$image" >/dev/null 2>&1; then
+  docker build -q -t "$image" "$toolkit/tools/container" >/dev/null
+fi
+
+secrets=()
+[ -d "$toolkit/.secrets" ] && secrets=(-v "$toolkit/.secrets:/secrets:ro")
+
+# Cache for pre-commit environments, owned by the calling user
+if ! docker volume inspect homelab-tools-cache >/dev/null 2>&1; then
+  docker volume create homelab-tools-cache >/dev/null
+  docker run --rm -v homelab-tools-cache:/cache "$image" chown "$(id -u):$(id -g)" /cache
+fi
+
+tty=()
+[ -t 0 ] && [ -t 1 ] && tty=(-it)
+
+exec docker run --rm "${tty[@]}" \
+  --user "$(id -u):$(id -g)" \
+  -e HOME=/tmp/home \
+  -e PRE_COMMIT_HOME=/cache/pre-commit \
+  -e SOPS_AGE_KEY \
+  -e SOPS_AGE_KEY_FILE=/secrets/age-key.txt \
+  -v "$repo:/repo" \
+  -v "$toolkit:/toolkit:ro" \
+  "${secrets[@]}" \
+  -v homelab-tools-cache:/cache \
+  --tmpfs /tmp/home:uid="$(id -u)" \
+  "$image" "$@"

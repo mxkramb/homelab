@@ -1,0 +1,21 @@
+apiVersion: v1
+kind: Secret
+metadata:
+    name: example
+stringData:
+    password: ENC[AES256_GCM,data:yBA5m/oqUEyWdg==,iv:eEkKA09auzXw4glNLx9HbOPS5SeK85oi/egKQkidHLo=,tag:p1dXTAjHIgBTAepPT3CWSw==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBhNC9LcEJaTjhnTE5nb1VO
+            eTAyb0hUTEpONFBnVmRUd01PMDBRU3ZkbkJzCkErQm15R3dKU0d0SGw5d3FmSjRa
+            ekRPM1hOeGRRNUdpQ1FPMHlYRVk5b1UKLS0tIHl6SFBFTjM3RHdwdnVuUDJ6V3Rm
+            WWFVTjI4TDI5R2FzallDRitZRHd3RzQK0hycSRaFxzuJuIspGMK5c8lrKnv37GYy
+            r2hXLHHtx4XMqh139Kwo/87zxoF7Dmz93x0E71Pm4LKyCZz3RIG6EQ==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1nle69d5gkzlewhtf9mj0vwpfjyw7vmc7wtqv50286n7pca9tjvysjnpgx3
+    encrypted_regex: ^(data|stringData)$
+    lastmodified: "2026-12-20T16:09:16Z"
+    mac: ENC[AES256_GCM,data:Rot9yZT0cUqNlVDjrplGwNBx6WGcG+IDOcfZl7LTBzsblBiUpU2q3W+08Y1ae4KnXd9nre4HAPtQwMUMFDLYm+uyEV6tauw3xrq1Wbx9rSlee81eYLU6klnHHz2cdaqWB1vp/6ci3m8SKg0dux4rADDF/w79zB+dzwRbK78EwQo=,iv:6I0DIc6e6n5rHapLL//RJ429Fb1DlmUvZRprKGJ1ZCk=,tag:9T3ffMRzgFDQ0VEJOGCnpw==,type:str]
+    version: 3.13.3
