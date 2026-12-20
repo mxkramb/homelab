@@ -88,6 +88,7 @@ Raspberry Pi Imager writes the image, then the same layout and boot files by han
 - SSH config entry `pi5` with a dedicated key.
 - Ansible roles:
   - `base`: packages, time zone, `unattended-upgrades` for security only without reboot, SSH hardening.
+  - `cloud-init-seed`: remove the Wi-Fi password from `network-config` on the boot partition (FAT, world-readable) once the node is set up; NetworkManager keeps its own root-only copy.
   - `write-reduction`: journald in RAM only, no rsyslog, `noatime`, zram instead of a swap file, `fstrim.timer`.
   - `k3s-prereqs`: check the kernel parameters set at flashing (`cgroup_memory=1 cgroup_enable=memory`), mount of the `scratch` partition.
   - `firmware`: check the EEPROM version, `BOOT_ORDER=0xf416`.

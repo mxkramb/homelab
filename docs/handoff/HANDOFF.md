@@ -22,7 +22,7 @@ As of: 2026-12-20
 
 ## Next step
 
-0. Wi-Fi added 2026-12-20 (the Pi 5 has no Ethernet for now): credentials SOPS-encrypted in the private inventory; the disk must be flashed again so the boot files contain them.
+0. Wi-Fi added 2026-12-20 (the Pi 5 has no Ethernet for now): credentials SOPS-encrypted in the private inventory; disk flashed again with them. Reach the Pi as `pi5.local` (avahi).
 1. Owner: copy `.secrets/ssh/homelab_ed25519` (admin SSH key, ed25519, no passphrase) into KeePass. Its public key is in `../homelab-private/ansible/inventory/group_vars/all.yml`.
 2. Owner: NVMe into the N16, power on the Pi 5. Then check SSH (`admin@pi5` with the key from `.secrets/ssh/`), `cloud-init status`, `lsblk -f`. If it does not boot from NVMe: EEPROM `BOOT_ORDER`, see `bootstrap/raspberry-pi/MANUAL.md`, section 5.
 3. SSH from the tool container works (nss_wrapper entrypoint); the admin key is at `/repo/.secrets/ssh/` there.
