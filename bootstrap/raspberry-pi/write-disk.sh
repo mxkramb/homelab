@@ -66,9 +66,25 @@ e2fsck -fy "$root" >/dev/null || [ $? -le 1 ]
 resize2fs "$root" "$(( root_sectors / 2 ))K" >/dev/null 2>&1
 mkfs.ext4 -q -F -L scratch -E offset=$(( p3_start * 512 )) "$target" "$(( p3_sectors / 2 ))k"
 
-boot="$target@@$(( p1_start * 512 ))"
+# The image's cloud.cfg may list cloud-init modules its cloud-init no longer ships
+# (2026-12-18: netplan_nm_patch), which leaves every boot "degraded". Drop those.
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
+cfg=/etc/cloud/cloud.cfg
+moddir=/usr/lib/python3/dist-packages/cloudinit/config
+debugfs -R "dump $cfg $work/cloud.cfg" "$root" 2>/dev/null
+missing=()
+for m in $(awk '/^[a-z_]+_modules:/ {s = 1; next} /^[^ ]/ {s = 0} s && /^  - [a-z_]+$/ {print $2}' "$work/cloud.cfg"); do
+  debugfs -R "stat $moddir/cc_$m.py" "$root" 2>/dev/null | grep -q '^Inode:' || missing+=("$m")
+done
+if [ ${#missing[@]} -gt 0 ]; then
+  echo "cloud.cfg: dropping modules missing in the image: ${missing[*]}"
+  for m in "${missing[@]}"; do sed -i "/^  - $m\$/d" "$work/cloud.cfg"; done
+  printf '%s\n' "rm $cfg" "write $work/cloud.cfg $cfg" "sif $cfg uid 0" "sif $cfg gid 0" "sif $cfg mode 0100644" \
+    | debugfs -w -f - "$root" >/dev/null 2>&1
+fi
+
+boot="$target@@$(( p1_start * 512 ))"
 mtype -i "$boot" ::/cmdline.txt | tr -d '\n' | sed 's/ resize//' > "$work/cmdline.txt"
 grep -q cgroup_enable=memory "$work/cmdline.txt" || printf ' cgroup_memory=1 cgroup_enable=memory' >> "$work/cmdline.txt"
 echo >> "$work/cmdline.txt"

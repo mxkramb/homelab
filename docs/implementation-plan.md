@@ -57,6 +57,7 @@ Raspberry Pi OS Trixie ships cloud-init ([Raspberry Pi News](https://raspberrypi
 - Without a `users` entry the image creates the locked default user `pi`; the template replaces it.
 - SSH is turned on by an empty file `ssh` on the boot partition (`sshswitch.service`); host keys are created on first boot (`regenerate_ssh_host_keys.service`).
 - Growing `/` is not done by cloud-init: an initramfs script grows partition 2 to the end of the disk if `cmdline.txt` contains ` resize`. The play removes that flag and sizes partitions and file systems itself before the first boot. Side effect: the disk ID is not randomized on first boot; it stays the image's ID, which only matters with two such disks in one machine.
+- The image's `cloud.cfg` (package cloud-init 25.2-1~bpo13+1+rpt20) still lists the module `netplan_nm_patch`, which that package no longer ships; every boot then ends as `degraded done`. `write-disk.sh` drops listed modules that do not exist in the image (via `debugfs`, offline), so newer images without the bug are left alone.
 - Partition sizes follow the disk: the system partition gets 50 % of it, at least 64 GiB and at most 384 GiB, scratch the rest (at least 16 GiB). 128 GB gives 64 + 54 GiB, 1 TB 384 + 546 GiB.
 - The kernel parameters for k3s (`cgroup_memory=1 cgroup_enable=memory`) are set here already, which saves a reboot in step 2.
 

@@ -9,7 +9,7 @@ As of: 2026-12-20
 - Repo content translated to English (owner decision 2026-12-20).
 - Remotes set (`origin` on GitHub, both repos private for now). Pushed to `main` on 2026-12-20.
 - Step 1 done 2026-12-20: the Pi 5 boots from the NVMe in slot 4 of the N16 (no EEPROM change needed), cloud-init `done`, SSH as `admin` with the key from `.secrets/ssh/` (host key in `.secrets/ssh/known_hosts`), sshd hardened with post-quantum key exchange only, no `pi` user, Wi-Fi connected (no Ethernet for now), memory cgroup active, 64 GiB system + 54.7 GiB scratch (not mounted yet), 29.6 °C, no throttling, no failed units. Built from `bootstrap/raspberry-pi/`; findings from the image are in the implementation plan, step 1.
-- Known: cloud-init reports `degraded done` only because the image's `cloud.cfg` lists a module that does not exist (`netplan_nm_patch`); harmless, a bug of the image.
+- Fixed: the image's `cloud.cfg` listed a cloud-init module the package no longer ships (`netplan_nm_patch`), so cloud-init reported `degraded done`. `write-disk.sh` now drops such modules when flashing; on the running Pi 5 the line was removed over SSH and after a reboot cloud-init reports a clean `done`. The edited conffile stays on cloud-init upgrades (unattended-upgrades keeps local conffiles).
 - The detailed history up to 2026-12-20 and everything private live in the private repo `../homelab-private` (`docs/handoff/`).
 
 ## Important for the next session

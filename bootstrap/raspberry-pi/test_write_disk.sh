@@ -34,6 +34,11 @@ ok "system is ext4"                   'blkid -p -O $(( p2 * 512 )) -s TYPE -o va
 ok "scratch is ext4, label scratch"   '[ "$(blkid -p -O $(( p3 * 512 )) -s LABEL -o value "$disk")" = scratch ]'
 ok "system file system is clean"      'e2fsck -fn "$disk?offset=$(( p2 * 512 ))" >/dev/null 2>&1'
 ok "system file system fills p2"      'e2fsck -fn "$disk?offset=$(( p2 * 512 ))" 2>&1 | grep -q "/$(( s2 / 8 )) blocks"'
+root="$disk?offset=$(( p2 * 512 ))"
+debugfs -R "dump /etc/cloud/cloud.cfg $work/cloud.cfg" "$root" 2>/dev/null
+ok "cloud.cfg: owned by root, 0644"   'debugfs -R "stat /etc/cloud/cloud.cfg" "$root" 2>/dev/null | grep -q "User:     0   Group:     0" && debugfs -R "stat /etc/cloud/cloud.cfg" "$root" 2>/dev/null | grep -q "Mode:  0644"'
+ok "cloud.cfg: every module exists"   'for m in $(awk "/^[a-z_]+_modules:/ {s = 1; next} /^[^ ]/ {s = 0} s && /^  - [a-z_]+\$/ {print \$2}" "$work/cloud.cfg"); do debugfs -R "stat /usr/lib/python3/dist-packages/cloudinit/config/cc_$m.py" "$root" 2>/dev/null | grep -q "^Inode:" || return 1; done; [ "$(awk "/^[a-z_]+_modules:/ {s = 1; next} /^[^ ]/ {s = 0} s && /^  - [a-z_]+\$/" "$work/cloud.cfg" | wc -l)" -gt 30 ]'
+ok "cloud.cfg: rest unchanged"        'grep -q "^  - runcmd$" "$work/cloud.cfg" && grep -q "distro: raspberry-pi-os" "$work/cloud.cfg"'
 ok "scratch file system is clean"     'e2fsck -fn "$disk?offset=$(( p3 * 512 ))" >/dev/null 2>&1'
 
 boot="$disk@@$(( p1 * 512 ))"
@@ -65,5 +70,5 @@ assert w["regulatory-domain"] == "DE" and w["access-points"]["Test Net"]["passwo
 PY'
 ok "user-data: Wi-Fi unblocked"        'grep -q "rfkill, unblock, wifi" "$work/user-data"'
 
-rm -f "$work/user-data" "$work/network-config" "$work/flash.log"
+rm -f "$work/user-data" "$work/network-config" "$work/flash.log" "$work/cloud.cfg"
 [ "$fails" -eq 0 ] && echo "all passed" || { echo "$fails failed"; exit 1; }
