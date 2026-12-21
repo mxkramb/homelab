@@ -15,7 +15,10 @@ A self-managing, self-updating Kubernetes platform, post-quantum by default.</p>
 
 ## How it fits together
 
-<img alt="Architecture: GitHub holds the desired state, Argo CD in the cluster pulls it, the admin machine flashes and bootstraps the node, the cluster upgrades its own k3s" src="docs/diagram/architecture-dark.svg">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagram/architecture-dark.svg">
+  <img alt="Architecture: GitHub holds the desired state, Argo CD in the cluster pulls it, the admin machine flashes and bootstraps the node, the cluster upgrades its own k3s" src="docs/diagram/architecture-light.svg">
+</picture>
 
 **Once:** flash the node, run Ansible. It installs k3s and bootstraps Argo CD.<br>
 **From then on:** the platform runs and updates itself. Fully managed by GitOps.<br>

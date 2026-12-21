@@ -42,6 +42,8 @@ BRAND = {
 # Brand colours too dark to read on a dark background.
 DARK_OVERRIDE = {"helm": "#8b9cf4", "renovate": "#7f8cf0", "keycloak": "#c9d1d9", "postgresql": "#6f93f0",
                  "envoyproxy": "#d08bc4"}
+# Brand colours too pale to read on a light background (contrast below 3:1).
+LIGHT_OVERRIDE = {"k3s": "#9a6700", "linux": "#1f2328", "argo": "#c4501e", "grafana": "#c2410c"}
 
 FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif"
 
@@ -72,6 +74,8 @@ class Canvas:
             return self.t["github"]
         if self.dark and name in DARK_OVERRIDE:
             return DARK_OVERRIDE[name]
+        if not self.dark and name in LIGHT_OVERRIDE:
+            return LIGHT_OVERRIDE[name]
         return BRAND[name]
 
     def logo(self, name, x, y, size):
