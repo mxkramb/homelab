@@ -4,12 +4,14 @@
   ansible.builtin.command: rpi-eeprom-update
   register: firmware_state
   changed_when: false
+  check_mode: false  # read only; a dry run needs the real answer
   failed_when: firmware_state.rc not in [0, 1]
 
 - name: Read the bootloader configuration
   ansible.builtin.command: rpi-eeprom-config
   register: firmware_config
   changed_when: false
+  check_mode: false  # read only; a dry run needs the real answer
 
 - name: Update the bootloader and set the boot order
   when: >-

@@ -12,6 +12,18 @@
 - name: Reboot now if the kernel parameters changed
   ansible.builtin.meta: flush_handlers
 
+# The k3s collection enables forwarding in /etc/sysctl.conf, which systemd-sysctl no
+# longer reads on Debian 13, so it was lost on every reboot. Persist it where it is read.
+- name: Forwarding for k3s, kept across reboots
+  ansible.posix.sysctl:
+    name: "{{ item }}"
+    value: "1"
+    sysctl_file: /etc/sysctl.d/90-k3s-forwarding.conf
+    reload: true
+  loop:
+    - net.ipv4.ip_forward
+    - net.ipv6.conf.all.forwarding
+
 - name: Read the cgroup controllers
   ansible.builtin.slurp:
     src: /sys/fs/cgroup/cgroup.controllers

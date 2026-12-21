@@ -52,6 +52,9 @@
     checks:
       k3s at the pinned version: >-
         k3s --version | head -1 | grep -qF '{{ k3s_version }}'
+      forwarding on and persisted for reboots: >-
+        sysctl -n net.ipv4.ip_forward net.ipv6.conf.all.forwarding | grep -qvx 1 && exit 1;
+        grep -qx 'net.ipv6.conf.all.forwarding=1' /etc/sysctl.d/90-k3s-forwarding.conf
       node Ready: >-
         [ "$(kubectl get node {{ inventory_hostname }} -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}')" = True ]
       all pods running: >-
@@ -79,8 +82,8 @@
       all apps synced and healthy: >-
         out=$(kubectl get applications -n argocd -o jsonpath='{range .items[*]}{.status.sync.status} {.status.health.status}{"\n"}{end}');
         [ -n "$out" ] && ! grep -v -x 'Synced Healthy' <<<"$out"
-      root, argocd and private app present: >-
-        [ "$(kubectl get applications -n argocd -o name | sort | tr '\n' ' ')" = 'application.argoproj.io/argocd application.argoproj.io/private application.argoproj.io/root ' ]
+      exactly the apps in gitops/apps present (file name = app name): >-
+        [ "$(kubectl get applications -n argocd -o name | sed 's|.*/||' | sort | tr '\n' ' ')" = '{{ query("fileglob", playbook_dir ~ "/../gitops/apps/*.yaml") | map("basename") | map("splitext") | map("first") | sort | join(" ") }} ' ]
       repository credentials managed from Git: >-
         for s in repo-homelab repo-homelab-private; do
         kubectl get secret -n argocd $s -o jsonpath='{.metadata.annotations.argocd\.argoproj\.io/tracking-id}' | grep -q '^argocd:' || exit 1; done

@@ -5,4 +5,4 @@
   ansible.builtin.copy:
     src: network-config
     dest: /boot/firmware/network-config
-    mode: preserve
+    mode: "0755"  # what vfat with fmask=0022 shows for every file; anything else never matches
