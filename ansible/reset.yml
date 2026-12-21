@@ -13,3 +13,17 @@
 
 - name: Reset k3s
   ansible.builtin.import_playbook: k3s.orchestration.reset
+
+# Local volumes outlive k3s: their claims vanish with the datastore, so the provisioner
+# never removes their directories. Delete them, keep the base directories and markers.
+- name: Remove local volume data
+  hosts: k3s_cluster
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Delete everything below the volume base directories except the marker
+      ansible.builtin.command: >-
+        find {{ ['/var/lib/local-path', '/srv/scratch/local-path'] | join(' ') }}
+        -mindepth 1 -maxdepth 1 ! -name .local-path-root -exec rm -rf {} + -print
+      register: reset_volumes
+      changed_when: reset_volumes.stdout | length > 0

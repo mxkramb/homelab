@@ -52,6 +52,12 @@
     state: started
     daemon_reload: "{{ k3s_prereqs_unit.changed }}"
 
+# Otherwise the scratch base directory and its marker below would land on the system
+# partition and the provisioner's guard would pass there
+- name: Scratch partition is mounted
+  ansible.builtin.command: mountpoint -q {{ k3s_prereqs_scratch_mount }}
+  changed_when: false
+
 # local-path-provisioner creates volumes only below a directory with this marker, so a
 # volume never lands on the system partition while scratch is not mounted
 - name: Base directories for local volumes
