@@ -8,16 +8,27 @@ A self-managing, self-updating Kubernetes platform, post-quantum by default.</p>
 </p>
 
 <table align="center">
-<tr><td align="right"><b>Platform</b></td><td><a href="docs/adr/0002-k3s.md"><img alt="Kubernetes" src="https://img.shields.io/badge/Kubernetes-326CE5?style=for-the-badge&logo=kubernetes&logoColor=white"></a> <a href="docs/adr/0002-k3s.md"><img alt="k3s" src="https://img.shields.io/badge/k3s-FFC61C?style=for-the-badge&logo=k3s&logoColor=white"></a> <a href="gitops/"><img alt="Argo CD" src="https://img.shields.io/badge/Argo%20CD-EF7B4D?style=for-the-badge&logo=argo&logoColor=white"></a> <a href="gitops/"><img alt="Helm" src="https://img.shields.io/badge/Helm-0F1689?style=for-the-badge&logo=helm&logoColor=white"></a></td></tr>
-<tr><td align="right"><b>Automation & CI</b></td><td><a href="ansible/"><img alt="Ansible" src="https://img.shields.io/badge/Ansible-EE0000?style=for-the-badge&logo=ansible&logoColor=white"></a> <a href=".github/workflows/ci.yml"><img alt="GitHub Actions" src="https://img.shields.io/badge/GitHub%20Actions-2088FF?style=for-the-badge&logo=githubactions&logoColor=white"></a> <a href="renovate.json5"><img alt="Renovate" src="https://img.shields.io/badge/Renovate-1A1F6C?style=for-the-badge&logo=renovate&logoColor=white"></a></td></tr>
-<tr><td align="right"><b>Secrets</b></td><td><a href="docs/adr/0003-post-quantum-secrets.md"><img alt="SOPS" src="https://img.shields.io/badge/SOPS-3B4A5A?style=for-the-badge"></a> <a href="docs/adr/0003-post-quantum-secrets.md"><img alt="age" src="https://img.shields.io/badge/age-3B4A5A?style=for-the-badge"></a></td></tr>
+<tr><td align="right" valign="middle"><b>Platform</b></td><td valign="middle"><a href="docs/adr/0002-k3s.md"><img align="middle" alt="Kubernetes" src="https://img.shields.io/badge/Kubernetes-326CE5?style=for-the-badge&logo=kubernetes&logoColor=white"></a> <a href="docs/adr/0002-k3s.md"><img align="middle" alt="k3s" src="https://img.shields.io/badge/k3s-FFC61C?style=for-the-badge&logo=k3s&logoColor=black"></a> <a href="gitops/"><img align="middle" alt="Argo CD" src="https://img.shields.io/badge/Argo%20CD-EF7B4D?style=for-the-badge&logo=argo&logoColor=white"></a> <a href="gitops/"><img align="middle" alt="Helm" src="https://img.shields.io/badge/Helm-0F1689?style=for-the-badge&logo=helm&logoColor=white"></a></td></tr>
+<tr><td align="right" valign="middle"><b>Automation & CI</b></td><td valign="middle"><a href="ansible/"><img align="middle" alt="Ansible" src="https://img.shields.io/badge/Ansible-EE0000?style=for-the-badge&logo=ansible&logoColor=white"></a> <a href=".github/workflows/ci.yml"><img align="middle" alt="GitHub Actions" src="https://img.shields.io/badge/GitHub%20Actions-2088FF?style=for-the-badge&logo=githubactions&logoColor=white"></a> <a href="renovate.json5"><img align="middle" alt="Renovate" src="https://img.shields.io/badge/Renovate-1A1F6C?style=for-the-badge&logo=renovate&logoColor=white"></a></td></tr>
+<tr><td align="right" valign="middle"><b>Secrets</b></td><td valign="middle"><a href="docs/adr/0003-post-quantum-secrets.md"><img align="middle" alt="SOPS" src="https://img.shields.io/badge/SOPS-3B4A5A?style=for-the-badge"></a> <a href="docs/adr/0003-post-quantum-secrets.md"><img align="middle" alt="age" src="https://img.shields.io/badge/age-3B4A5A?style=for-the-badge"></a></td></tr>
 </table>
+
+## How it fits together
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagram/architecture-dark.svg">
+  <img alt="Architecture: GitHub holds the desired state, Argo CD in the cluster pulls it, the admin machine flashes and bootstraps the node, the cluster upgrades its own k3s" src="docs/diagram/architecture-light.svg">
+</picture>
+
+**Once:** flash the node, run Ansible. It installs k3s and bootstraps Argo CD.<br>
+**From then on:** the platform runs and updates itself. Fully managed by GitOps.<br>
+**Today:** one node, a Raspberry Pi 5. Further nodes join as agents the same way.
 
 ## Highlights
 
-- **Rebuilt from scratch in minutes**
-  - wipe the cluster, run one command: Kubernetes is back in about 2 minutes, Argo CD restores the rest
-  - the same state every time: versions, images, configuration
+- **Disaster recovery built in**
+  - the whole platform is reproducible from Git, at any moment
+  - Kubernetes is back in about 2 minutes, then Argo CD restores everything else (measured on a Raspberry Pi 5: reset to a running cluster with an identical state)
 - **Fully GitOps, zero hand edits**
   - every change is a commit; Argo CD applies it and manages itself too
   - no kubectl fixes, no workarounds, no drift
@@ -33,16 +44,6 @@ A self-managing, self-updating Kubernetes platform, post-quantum by default.</p>
   - secret and vulnerability scans on every change
 - **Tested at every layer**
   - flashing, node state and every manifest are checked automatically. On every change. No exceptions.
-
-## How it fits together
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/diagram/architecture-dark.svg">
-  <img alt="Architecture: GitHub holds the desired state, Argo CD in the cluster pulls it, the admin machine flashes and bootstraps the node, the cluster upgrades its own k3s" src="docs/diagram/architecture-light.svg">
-</picture>
-
-**Once:** flash the node, run Ansible. It installs k3s and bootstraps Argo CD.<br>
-**From then on:** the platform runs and updates itself. Git is the only way in.
 
 ## Design decisions
 
