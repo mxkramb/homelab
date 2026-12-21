@@ -4,13 +4,11 @@
 A self-managing, self-updating Kubernetes platform, post-quantum by default.</p>
 
 <p align="center">
-<a href="https://github.com/mxkramb/homelab/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/mxkramb/homelab/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+<a href="https://github.com/mxkramb/homelab/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/mxkramb/homelab/actions/workflows/ci.yml/badge.svg?branch=main"></a> <a href="docs/adr/0003-post-quantum-secrets.md"><img alt="secrets: ML-KEM-768" src="https://img.shields.io/badge/secrets-ML--KEM--768-2EA44F?style=flat-square"></a> <a href="docs/adr/0011-ed25519-signatures.md"><img alt="SSH key exchange: ML-KEM-768 hybrid" src="https://img.shields.io/badge/SSH%20key%20exchange-ML--KEM--768%20hybrid-2EA44F?style=flat-square"></a> <a href="docs/adr/0004-pinning-and-renovate.md"><img alt="dependencies: pinned by digest" src="https://img.shields.io/badge/dependencies-pinned%20by%20digest-2EA44F?style=flat-square"></a>
 </p>
+
 <p align="center">
-<a href="bootstrap/"><img alt="hardware: Raspberry Pi" src="https://img.shields.io/badge/hardware-Raspberry%20Pi-A22846?style=flat-square&logo=raspberrypi&logoColor=white"></a> <a href="ansible/"><img alt="kubernetes: k3s" src="https://img.shields.io/badge/kubernetes-k3s-FFC61C?style=flat-square&logo=k3s&logoColor=white"></a> <a href="gitops/"><img alt="gitops: Argo CD" src="https://img.shields.io/badge/gitops-Argo%20CD-EF7B4D?style=flat-square&logo=argo&logoColor=white"></a> <a href="ansible/"><img alt="config: Ansible" src="https://img.shields.io/badge/config-Ansible-EE0000?style=flat-square&logo=ansible&logoColor=white"></a> <a href="gitops/"><img alt="packages: Helm" src="https://img.shields.io/badge/packages-Helm-0F1689?style=flat-square&logo=helm&logoColor=white"></a>
-</p>
-<p align="center">
-<a href="docs/adr/0003-post-quantum-secrets.md"><img alt="secrets: SOPS + age · ML-KEM-768" src="https://img.shields.io/badge/secrets-SOPS%20%2B%20age%20%C2%B7%20ML--KEM--768-5C2D91?style=flat-square&logo=letsencrypt&logoColor=white"></a> <a href="docs/adr/0011-ed25519-signatures.md"><img alt="key exchange: post-quantum" src="https://img.shields.io/badge/key%20exchange-post--quantum-5C2D91?style=flat-square&logo=openssh&logoColor=white"></a> <a href="docs/adr/0004-pinning-and-renovate.md"><img alt="supply chain: pinned by digest" src="https://img.shields.io/badge/supply%20chain-pinned%20by%20digest-2EA44F?style=flat-square&logo=githubactions&logoColor=white"></a> <a href=".github/workflows/ci.yml"><img alt="scans: gitleaks · OSV-Scanner" src="https://img.shields.io/badge/scans-gitleaks%20%C2%B7%20OSV--Scanner-2EA44F?style=flat-square&logo=github&logoColor=white"></a>
+<a href="docs/adr/0002-k3s.md"><img alt="Kubernetes" src="https://img.shields.io/badge/Kubernetes-326CE5?style=for-the-badge&logo=kubernetes&logoColor=white"></a> <a href="docs/adr/0002-k3s.md"><img alt="k3s" src="https://img.shields.io/badge/k3s-FFC61C?style=for-the-badge&logo=k3s&logoColor=black"></a> <a href="gitops/"><img alt="Argo CD" src="https://img.shields.io/badge/Argo%20CD-EF7B4D?style=for-the-badge&logo=argo&logoColor=white"></a> <a href="gitops/"><img alt="Helm" src="https://img.shields.io/badge/Helm-0F1689?style=for-the-badge&logo=helm&logoColor=white"></a> <a href="ansible/"><img alt="Ansible" src="https://img.shields.io/badge/Ansible-EE0000?style=for-the-badge&logo=ansible&logoColor=white"></a> <a href=".github/workflows/ci.yml"><img alt="GitHub Actions" src="https://img.shields.io/badge/GitHub%20Actions-2088FF?style=for-the-badge&logo=githubactions&logoColor=white"></a> <a href="renovate.json5"><img alt="Renovate" src="https://img.shields.io/badge/Renovate-1A1F6C?style=for-the-badge&logo=renovate&logoColor=white"></a> <a href="docs/adr/0003-post-quantum-secrets.md"><img alt="SOPS + age" src="https://img.shields.io/badge/SOPS%20%2B%20age-5C2D91?style=for-the-badge"></a>
 </p>
 
 ## Highlights
@@ -38,57 +36,52 @@ A self-managing, self-updating Kubernetes platform, post-quantum by default.</p>
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'fontFamily':'Inter, Segoe UI, Helvetica, sans-serif','fontSize':'16px','lineColor':'#64748b','primaryTextColor':'#0f172a','edgeLabelBackground':'#ffffff'}}}%%
 flowchart TB
-  subgraph S1["①  Node bootstrap  ·  💻 admin machine"]
-    direction LR
-    flash(["flash OS image"]) --> boot(["first boot · cloud-init"])
+  subgraph GH["GitHub"]
+    repo[("Git repository<br/>desired state")]
+    ci(["CI checks"])
   end
 
-  subgraph S2["②  Node configuration  ·  🍓 k3s node, via Ansible"]
-    direction LR
-    base(["hardened OS"]) --> k3s(["k3s"])
+  subgraph NODE["Node · Linux"]
+    os(["hardened OS"])
+    k3s(["k3s"])
+    subgraph CLUSTER["Kubernetes cluster"]
+      argo(["Argo CD"])
+      apps(["platform & apps"])
+      ren(["Renovate"])
+      suc(["upgrade controller"])
+    end
   end
 
-  subgraph S3["③  Cluster bootstrap & GitOps  ·  ☸️ Kubernetes"]
-    direction LR
-    argo(["Argo CD"]) --> apps(["platform & apps"])
+  subgraph ADMIN["Admin machine · on demand"]
+    flash(["flash disk"])
+    ansible(["Ansible"])
   end
 
-  subgraph S4["④  Continuous updates  ·  ☸️ Kubernetes"]
-    direction LR
-    ren(["Renovate"])
-    suc(["upgrade controller"])
-  end
+  repo == "GitOps pull" ==> argo
+  argo -- sync --> apps
+  ren -- "pull request" --> ci -- merge --> repo
+  suc -- upgrade --> k3s
+  flash -. "OS + first boot" .-> os
+  ansible -. "configure, install" .-> k3s
+  ansible -. "bootstrap" .-> argo
 
-  subgraph GH["🐙  GitHub"]
-    direction LR
-    repo[("Git repo")] ~~~ ci(["CI checks"])
-  end
-
-  S1 --> S2
-  S2 -- "installs once" --> S3
-  GH == pull ==> S3
-  S3 -- deploys --> S4
-  S4 -- "pull request" --> GH
-  S4 -. "upgrades k3s" .-> S2
-
-  classDef c1 fill:#e0e7ff,stroke:#6366f1,stroke-width:2px,color:#1e1b4b
-  classDef c2 fill:#fce7f3,stroke:#db2777,stroke-width:2px,color:#500724
-  classDef c3 fill:#dbeafe,stroke:#2563eb,stroke-width:2px,color:#172554
-  classDef c4 fill:#fef3c7,stroke:#d97706,stroke-width:2px,color:#451a03
-  classDef git fill:#dcfce7,stroke:#16a34a,stroke-width:2px,color:#052e16
-  class flash,boot c1
-  class base,k3s c2
-  class argo,apps c3
-  class ren,suc c4
-  class repo,ci git
-  style S1 fill:#f5f7ff,stroke:#6366f1,stroke-width:2px,color:#312e81
-  style S2 fill:#fff5fa,stroke:#db2777,stroke-width:2px,color:#831843
-  style S3 fill:#f3f8ff,stroke:#2563eb,stroke-width:2px,color:#1e3a8a
-  style S4 fill:#fffbeb,stroke:#d97706,stroke-width:2px,color:#78350f
+  classDef admin fill:#ede9fe,stroke:#7c3aed,stroke-width:2px,color:#2e1065
+  classDef node fill:#f1f5f9,stroke:#475569,stroke-width:2px,color:#0f172a
+  classDef k8s fill:#dbe7fd,stroke:#326ce5,stroke-width:2px,color:#0b2a6b
+  classDef argo fill:#fde4d9,stroke:#ef7b4d,stroke-width:2px,color:#5a1d05
+  classDef gh fill:#dcfce7,stroke:#16a34a,stroke-width:2px,color:#052e16
+  class flash,ansible admin
+  class os,k3s node
+  class apps,ren,suc k8s
+  class argo argo
+  class repo,ci gh
+  style ADMIN fill:#faf8ff,stroke:#7c3aed,stroke-width:2px,stroke-dasharray:6 4,color:#4c1d95
+  style NODE fill:#f8fafc,stroke:#475569,stroke-width:2px,color:#1e293b
+  style CLUSTER fill:#f2f6fe,stroke:#326ce5,stroke-width:2px,color:#1e3a8a
   style GH fill:#f3fdf6,stroke:#16a34a,stroke-width:2px,color:#14532d
 ```
 
-Runs on a single node today. Further nodes, Raspberry Pi or x86, join through the same stages.
+Steps from the admin machine (dotted) build the node once and hand over to Argo CD. From then on Git is the only way in: Argo CD pulls the desired state, Renovate proposes updates, the upgrade controller keeps k3s current. Runs on a single node today; further nodes join the same way.
 
 ## Design decisions
 
