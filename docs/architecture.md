@@ -21,7 +21,7 @@ Labels: **decided** = confirmed by the owner. **proposed** = awaiting approval.
 | Login | Keycloak (operator) with Google as identity provider, passkeys for offline use | decided | CNCF incubating, industry standard, everything as code except two exceptions |
 | Monitoring | kube-prometheus-stack (Prometheus, Alertmanager, Grafana), alerts to Telegram | decided | CNCF graduated, the standard; VictoriaMetrics is not a CNCF project |
 | Secrets | SOPS with age, post-quantum recipients | decided | no extra service, protects against "harvest now, decrypt later" |
-| Updates | Renovate (GitHub app), kured, system-upgrade-controller | decided | versions live in Git, reboots and k3s upgrades are coordinated |
+| Updates | Renovate (self-hosted in the cluster, ADR 0012), kured, system-upgrade-controller | decided | versions live in Git, reboots and k3s upgrades are coordinated |
 | Backups | Velero (volumes) and CloudNativePG (databases) to S3 (Garage) on the NAS | decided | Velero does not back up running databases consistently |
 | Scanning | OSV-Scanner in CI, Kubescape and Kyverno in the cluster | decided | Trivy was compromised in March 2026; chosen by CNCF status and backing |
 | Repos | public monorepo, private repo for private workloads | decided | private content stays private, not just encrypted |
@@ -103,7 +103,7 @@ Retrieved 2026-12-16 (release data) and 2026-12-19 (stars added later). CNCF sta
 | csi-driver-nfs | NFS | Kubernetes SIG | 1.4k | v4.13.6 | ~0.05 GB |
 | Kyverno | policies | graduated | 8.5k | – | ~0.3 GB ⁴ |
 | Kubescape | cluster and image scanning | incubating (2025-02) | 12.1k | – | ~0.3–0.5 GB ⁴ |
-| Renovate | updates | – (Mend) | 23.5k | 45.38.0 | 0 (GitHub app) |
+| Renovate | updates | – (Mend) | 23.5k | 45.38.0 | short daily CronJob (ADR 0012) |
 | OSV-Scanner | scanning in CI | – (Google) | 11.8k | – | 0 (CI) |
 
 "–" for release: not collected for the tools added later; pinned at install time anyway.
@@ -151,8 +151,8 @@ Decided, details in requirements.md section 13.
 | What | How |
 |---|---|
 | OS security updates | `unattended-upgrades` without reboot; kured reboots nodes one at a time in a night window |
-| k3s | system-upgrade-controller, version in Git, Renovate bumps it via pull request |
-| Images, charts, actions | Renovate; patches automatically after a 3-day wait, majors and platform as pull requests, security fixes immediately |
+| k3s | system-upgrade-controller, version in Git; Renovate merges patches, minors as pull requests (ADR 0012) |
+| Images, charts, actions | Renovate; patches and minors automatically after a 3-day wait, majors and Argo CD minors as pull requests, security fixes immediately (ADR 0012) |
 
 The reasoning for the 3 days, with sources, is in ADR 0004.
 

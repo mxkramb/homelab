@@ -2,6 +2,8 @@
 # Argo CD then uses for itself, the age key and the repository credentials, and the root
 # app. Afterwards Argo CD manages everything from Git; a rerun only checks the state.
 #   tools/ansible-run ansible-playbook ansible/argocd.yml   (also part of site.yml)
+# Recovery of a broken Argo CD (docs/runbooks/argocd-recovery.md): -e argocd_reinstall=true
+# applies the chart from the current checkout again, even if Argo CD is installed.
 - name: Argo CD bootstrap
   hosts: server
   become: true
@@ -9,6 +11,7 @@
   vars:
     argocd_app: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/../gitops/apps/argocd.yaml') | from_yaml }}"
     argocd_chart: "{{ argocd_app.spec.sources[0] }}"
+    argocd_reinstall: false
     argocd_repo_secrets:
       - repo-homelab
       - repo-homelab-private
@@ -52,7 +55,7 @@
       no_log: true
 
     - name: Install Argo CD
-      when: argocd_installed.rc != 0
+      when: argocd_installed.rc != 0 or argocd_reinstall | bool
       block:
         - name: Render the chart with the values from gitops/
           ansible.builtin.command: >-
@@ -66,7 +69,10 @@
 
         - name: Apply the manifests
           ansible.builtin.command:
-            cmd: kubectl apply --server-side --field-manager=argocd-bootstrap -n argocd -f -
+            # on a reinstall, take the fields back from the broken version
+            cmd: >-
+              kubectl apply --server-side --field-manager=argocd-bootstrap -n argocd
+              {{ '--force-conflicts' if argocd_reinstall | bool else '' }} -f -
             stdin: "{{ argocd_rendered.stdout }}"
           changed_when: true
 

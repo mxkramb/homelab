@@ -1,6 +1,6 @@
 # 0004: Pin everything, Renovate with a 3-day wait
 
-- Status: accepted
+- Status: accepted; where Renovate runs and what merges itself changed by [0012](0012-self-hosted-renovate-and-automerge.md)
 - Date: 2026-12-19
 
 ## Context

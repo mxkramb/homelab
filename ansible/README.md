@@ -8,6 +8,7 @@ Runs in the tool container through `tools/ansible-run`, which resolves the nodes
 tools/ansible-run ansible-playbook ansible/site.yml        # node base, k3s and the Argo CD bootstrap, idempotent
 tools/ansible-run ansible-playbook ansible/verify.yml      # checks only, changes nothing
 tools/ansible-run ansible-playbook ansible/argocd-refresh.yml -e revision=$(git rev-parse HEAD)  # after a push: Argo CD fetches now, waits for that commit
+tools/ansible-run ansible-playbook ansible/argocd.yml -e argocd_reinstall=true  # repair a broken Argo CD, see docs/runbooks/argocd-recovery.md
 tools/ansible-run ansible-playbook ansible/acceptance.yml  # hardware test, 2 hours (-e acceptance_seconds=300 for a quick run)
 tools/ansible-run ansible-playbook ansible/reset.yml -e reset_confirm=pi5  # deletes the cluster, node base stays
 tools/ansible-run ansible pi5 -b -a 'kubectl get pods -A'  # kubectl runs on the node

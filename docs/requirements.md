@@ -78,7 +78,7 @@ No Terraform/OpenTofu: there is no API through which resources are created.
 | Secrets in the repo | SOPS v3.13 or later with age recipient `age1pq1…` (ML-KEM-768 + X25519). A check in pre-commit and CI rejects every file with a classic X25519 recipient | yes, verified on 2026-12-20 with sops 3.13.3 and age 1.4.0 |
 | age key | locally in `.secrets/age-key.txt` (git-ignored, mode 600), copy in KeePass, and in the cluster as Secret `argocd/sops-age` for KSOPS (owner decision 2026-12-20). Never in Git; gitleaks with a custom rule for PQ keys prevents that. Inventory and scenarios: `docs/secrets.md` | – (only over SSH with post-quantum key exchange to the node) |
 | SSH | key exchange `mlkem768x25519-sha256` only, host and user keys Ed25519 only, AES-GCM (ADR 0011); enforced at first boot and via Ansible. Private SSH keys never in the repo, public keys may be | key exchange yes. Signatures (Ed25519) are classic; they only protect authentication and cannot be used later to decrypt anything |
-| GitHub secrets | none. CI needs no secrets (no cluster access, Renovate as an app). GitHub encrypts secrets classically, so none are stored there | – |
+| GitHub secrets | none. CI needs no secrets (no cluster access); Renovate runs in the cluster with its key SOPS-encrypted (ADR 0012). GitHub encrypts secrets classically, so none are stored there | – |
 | Backups | Velero (Kopia) encrypts client-side with a symmetric cipher (AES-256-GCM, considered quantum-safe), the password is in the repo via SOPS. CloudNativePG (Barman Cloud) does not encrypt client-side; its backups therefore stay on Garage in the home network | Velero yes; CNPG only in the home network, off-site only with additional encryption |
 | Off-site backups (later) | only client-side symmetric encryption, key via SOPS. The provider never sees plaintext | yes |
 | Network traffic | TLS with hybrid key exchange `X25519MLKEM768` where gateway and clients support it | to be checked during the build |
@@ -89,10 +89,10 @@ No Terraform/OpenTofu: there is no API through which resources are created.
 ## 9. Supply chain and CI
 
 - **Pin everything immutably:** GitHub Actions by commit SHA, container images by digest, Helm charts by fixed version. Renovate maintains the pins.
-- Renovate as a GitHub app, no own runner.
-  - Patches automatically, no earlier than a waiting period (`minimumReleaseAge`). Reasoning with sources in an ADR, short reference as a comment in `renovate.json5`.
-  - Majors, k3s and platform components always as pull requests.
-  - Known vulnerabilities immediately as pull requests (`vulnerabilityAlerts`).
+- Renovate self-hosted as a CronJob in the cluster, authenticated as an own GitHub App (ADR 0012).
+  - Patches and minors automatically, no earlier than a waiting period (`minimumReleaseAge`). Reasoning with sources in ADR 0004, short reference as a comment in `renovate.json5`.
+  - Majors, Argo CD minors and k3s minors always as pull requests.
+  - Known vulnerabilities immediately and automatically once CI is green (`vulnerabilityAlerts`).
 - CI on GitHub runners (free for public repos): render and validate manifests, lint, scans. Required checks before merge, branch protection on `main`.
 - CI has no cluster access and no cloud credentials. Workflows with minimal permissions.
 - Secret scanning: gitleaks plus GitHub push protection.

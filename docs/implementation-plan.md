@@ -128,11 +128,11 @@ Findings (k3s v1.37.4+k3s1, collection 1.3.0, see `ansible/README.md`):
 - App of apps with sync waves: CRDs, operators, platform, apps.
 - SOPS via KSOPS in the repo-server.
 - CI on GitHub runners: render, kubeconform, ansible-lint, gitleaks, OSV-Scanner, flash test. Actions pinned by SHA, minimal permissions.
-- Renovate as a GitHub app with the rules from the requirements. The **owner** installs the app.
+- Renovate config with the rules from the requirements. Where it runs: changed to self-hosted in step 5 (ADR 0012).
 - Done when: a change in Git reaches the cluster without manual steps, all apps "Synced/Healthy".
 - Result (2026-12-21): apps `root`, `argocd`, `private` Synced/Healthy, a pushed change reaches the cluster within one poll (180 s) or at once with `ansible/argocd-refresh.yml`. `verify.yml` 29 of 29.
 - CI (`.github/workflows/ci.yml`): pre-commit (with zizmor for the workflow), gitleaks over the whole history, `tools/check_manifests.py` (Helm render, kubeconform against the cluster version and pinned schema commits, images by digest), OSV-Scanner, flash test. Everything in the tool image from the same Dockerfile, so laptop and CI agree; a clean clone without `.secrets` and the private repo passes.
-- Renovate: config checked with `renovate-config-validator` and a local extract run; it finds 50 pins in 9 managers. Argo CD, k3s and the k3s collection always as pull requests.
+- Renovate: config checked with `renovate-config-validator` and a local extract run; it finds 50 pins in 9 managers. Merge policy and the decision to self-host it in ADR 0012; recovery of a broken Argo CD in `docs/runbooks/argocd-recovery.md` (step 3 tested on the running cluster).
 - Deferred until the repo is public: CodeQL / code scanning (needs GitHub Advanced Security on private repos) and required status checks via branch protection or rulesets. Until then CI minutes count against the free quota for private repos.
 
 ## Step 5: Platform
@@ -142,6 +142,7 @@ Findings (k3s v1.37.4+k3s1, collection 1.3.0, see `ansible/README.md`):
 - kube-prometheus-stack (lean), smartctl-exporter, alerts to Telegram. The **owner** creates the Telegram bot.
 - Disk fill level per partition (system and `scratch`, from node-exporter): Grafana panel with trend, alerts at 80 % and 90 % and on "full within 7 days" (`predict_linear`). This shows whether the 50 % / 64–384 GiB rule fits; if not, the cache partition is shrunk in favour of the system (scratch only holds disposable data, so it can be recreated smaller and partition 2 grown online).
 - kured, system-upgrade-controller.
+- Renovate as a daily CronJob for both repos (ADR 0012). The **owner** creates the GitHub App (guide included); its key is SOPS-encrypted.
 - Kyverno with a policy: pinned images only.
 
 ## Step 6: Data and backup

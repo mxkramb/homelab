@@ -1,4 +1,5 @@
-// Renovate keeps every pin current (ADR 0004). Runs as the GitHub app, no own runner.
+// Renovate keeps every pin current (ADR 0004). Self-hosted in the cluster, merge policy
+// and accepted risks in ADR 0012.
 {
   $schema: 'https://docs.renovatebot.com/renovate-schema.json',
   extends: [
@@ -12,11 +13,16 @@
   // time (ADR 0004, with sources)
   minimumReleaseAge: '3 days',
   internalChecksFilter: 'strict',
-  // Known vulnerabilities at once, as a pull request, without the wait
+  // Known vulnerabilities at once, without the wait, merged once CI is green
   vulnerabilityAlerts: {
     minimumReleaseAge: null,
+    automerge: true,
     labels: ['security'],
   },
+  // Merge only through a pull request whose checks are all green; Renovate merges
+  // itself instead of GitHub's auto-merge, which needs required checks to be safe
+  automergeType: 'pr',
+  platformAutomerge: false,
   osvVulnerabilityAlerts: true,
   'pre-commit': {
     enabled: true,
@@ -53,24 +59,34 @@
   ],
   packageRules: [
     {
-      // Tools, actions, hooks: patches and digest updates merge themselves once CI is green
-      matchUpdateTypes: ['patch', 'digest', 'pin', 'pinDigest'],
+      // Patch, minor and digest updates merge themselves after the wait, once CI is green
+      matchUpdateTypes: ['patch', 'minor', 'digest', 'pin', 'pinDigest'],
       automerge: true,
-      automergeType: 'branch',
     },
     {
-      // Platform (everything Argo CD deploys) and k3s: always a pull request
-      matchFileNames: [
-        'gitops/**',
-        'ansible/inventory/group_vars/k3s_cluster.yml',
-        'tools/container/requirements.yml',
-      ],
+      // Majors change behaviour: always a pull request for the owner
+      matchUpdateTypes: ['major'],
+      automerge: false,
+      labels: ['major'],
+    },
+    {
+      // Argo CD updates itself; a broken minor cannot roll itself back
+      // (runbook docs/runbooks/argocd-recovery.md), so only patches merge themselves
+      groupName: 'Argo CD',
+      matchPackageNames: ['argo-cd', 'quay.io/argoproj/argocd'],
+    },
+    {
+      matchPackageNames: ['argo-cd', 'quay.io/argoproj/argocd'],
+      matchUpdateTypes: ['minor', 'major'],
       automerge: false,
       labels: ['platform'],
     },
     {
-      groupName: 'Argo CD',
-      matchPackageNames: ['argo-cd', 'quay.io/argoproj/argocd'],
+      // A Kubernetes minor removes APIs: a pull request. Patches merge themselves.
+      matchDepNames: ['k3s-io/k3s'],
+      matchUpdateTypes: ['minor', 'major'],
+      automerge: false,
+      labels: ['platform'],
     },
     {
       // The collection resolves its own dependency; the regex manager tracks it
