@@ -1,9 +1,13 @@
 admin_user: admin
 timezone: Etc/UTC  # the private inventory may override
 
-# How Ansible reaches the nodes: mDNS name, admin user, key from .secrets/ssh (git-ignored).
-# tools/ansible-run resolves the .local names on the host, the container cannot.
-ansible_host: "{{ inventory_hostname }}.local"
+# How Ansible reaches the nodes: by name through the network's DNS (the router registers
+# each node's DHCP hostname, which is the inventory name, see bootstrap/), so no fixed
+# addresses and no mDNS, which does not cross a VPN. The private inventory sets the full
+# name; the bare name works wherever the DNS search domain is set.
+ansible_host: "{{ inventory_hostname }}"
+# Pinned host keys belong to the node, not its address (.secrets/ssh/known_hosts)
+ansible_ssh_common_args: "-o HostKeyAlias={{ inventory_hostname }}"
 ansible_user: "{{ admin_user }}"
 ansible_ssh_private_key_file: /secrets/ssh/homelab_ed25519
 

@@ -3,7 +3,9 @@
 # renovate: datasource=github-releases depName=k3s-io/k3s versioning=regex:^v(?<major>\d+)\.(?<minor>\d+)\.(?<patch>\d+)\+k3s(?<build>\d+)$
 k3s_version: v1.37.4+k3s1
 
-# Agents join through the mDNS name of the first server
+# Agents join through the DNS name of the first server (also its TLS SAN). To move the
+# control plane, point a DNS alias at the new server and set api_endpoint to it in the
+# private inventory.
 api_endpoint: "{{ hostvars[groups['server'][0]]['ansible_host'] }}"
 
 # No token here: the first server generates one, the collection reads it from there.

@@ -86,7 +86,7 @@ Raspberry Pi Imager writes the image, then the same layout and boot files by han
 
 ## Step 2: Node base (done 2026-12-20)
 
-- Connection: Ansible inventory instead of an SSH config entry (`ansible_host` is the mDNS name, key and pinned host keys from `.secrets/ssh/`); `tools/ansible-run` resolves the mDNS names on the host and hands them to the container.
+- Connection: Ansible inventory instead of an SSH config entry (`ansible_host` is the mDNS name, key and pinned host keys from `.secrets/ssh/`); `tools/ansible-run` resolves the mDNS names on the host and hands them to the container. Changed 2026-12-21: DNS names from the router instead of mDNS, which does not cross a VPN; host keys pinned per node name.
 - Ansible roles:
   - `base`: packages, time zone, `unattended-upgrades` for security only without reboot, SSH hardening.
   - `cloud-init-seed`: remove the Wi-Fi password from `network-config` on the boot partition (FAT, world-readable) once the node is set up; NetworkManager keeps its own root-only copy.

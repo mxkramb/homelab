@@ -1,20 +1,7 @@
 #!/usr/bin/env bash
 # Runs an Ansible command in the tool container, e.g.
 #   tools/ansible-run ansible-playbook ansible/site.yml
-# The container cannot resolve mDNS names (pi5.local), so they are resolved here on the
-# host and passed in with --add-host. Hosts come from ansible/inventory/hosts.yml.
+# Nodes are reached by DNS name (ansible/inventory/group_vars/all.yml); the container
+# uses the host's resolver, so this works at home and over a VPN alike.
 set -euo pipefail
-repo="$(cd "$(dirname "$0")/.." && pwd)"
-args=()
-for h in $(awk '
-    match($0, /^ */) && $0 !~ /^ *(#|$)/ {
-      ind = RLENGTH
-      if (f && ind <= hi) f = 0
-      if (f && ind == hi + 2 && $1 ~ /^[a-z0-9-]+:$/) { sub(/:$/, "", $1); print $1 }
-      if ($1 == "hosts:" && NF == 1) { f = 1; hi = ind }
-    }' "$repo/ansible/inventory/hosts.yml" | sort -u); do
-  ip=$(getent ahostsv4 "$h.local" | awk 'NR == 1 {print $1}') || true
-  if [ -n "$ip" ]; then args+=("--add-host=$h.local:$ip"); else echo "note: $h.local not found on the network" >&2; fi
-done
-cd "$repo"
-WZ_DOCKER_ARGS="${WZ_DOCKER_ARGS:-} ${args[*]}" exec tools/wz "$@"
+exec "$(cd "$(dirname "$0")" && pwd)/wz" "$@"

@@ -2,7 +2,7 @@
 
 Stage 2: prepare the nodes and install k3s. Later also the one-time Argo CD bootstrap (step 4).
 
-Runs in the tool container through `tools/ansible-run`, which resolves the nodes' mDNS names (`pi5.local`) on the host; the container cannot. The admin key and pinned host keys come from `.secrets/ssh/` (git-ignored), the private inventory from `../homelab-private`.
+Runs in the tool container through `tools/ansible-run`. Nodes are reached by DNS name: the router registers each node's DHCP hostname (its inventory name), the private inventory adds the domain. No fixed addresses and no mDNS, so it works over a VPN too; host keys are pinned per node name (`HostKeyAlias`), not per address. The admin key and pinned host keys come from `.secrets/ssh/` (git-ignored), the private inventory from `../homelab-private`.
 
 ```bash
 tools/ansible-run ansible-playbook ansible/site.yml        # node base, k3s and the Argo CD bootstrap, idempotent
