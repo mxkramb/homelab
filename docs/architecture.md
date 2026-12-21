@@ -150,7 +150,7 @@ Decided, details in requirements.md section 13.
 
 | What | How |
 |---|---|
-| OS security updates | `unattended-upgrades` without reboot; kured reboots nodes one at a time in a night window |
+| OS updates (Debian and the Raspberry Pi archive, kernel included) | `unattended-upgrades` without reboot; kured reboots nodes one at a time in a night window; [runbook](runbooks/node-updates.md) |
 | k3s | system-upgrade-controller, version in Git; Renovate merges patches, minors as pull requests (ADR 0012) |
 | Images, charts, actions | Renovate; patches and minors automatically after a 3-day wait, majors and Argo CD minors as pull requests, security fixes immediately (ADR 0012) |
 

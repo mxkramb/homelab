@@ -7,7 +7,7 @@
   vars:
     checks:
       cloud-init finished cleanly: >-
-        cloud-init status --format json | python3 -c 'import json,sys; d=json.load(sys.stdin); sys.exit(not (d["status"] == "done" and not d["recoverable_errors"] and not d["errors"]))'
+        cloud-init status --wait >/dev/null; cloud-init status --format json | python3 -c 'import json,sys; d=json.load(sys.stdin); sys.exit(not (d["status"] == "done" and not d["recoverable_errors"] and not d["errors"]))'
       no failed systemd units: >-
         test -z "$(systemctl --failed --no-legend)"
       sshd key-only, algorithms per ADR 0011: >-
@@ -16,8 +16,10 @@
         'hostkey /etc/ssh/ssh_host_ed25519_key' 'ciphers aes256-gcm@openssh.com,aes128-gcm@openssh.com'; do grep -qxF "$l" <<<"$t" || exit 1; done
       only the inventory's admin keys, all Ed25519: >-
         f=/home/{{ admin_user }}/.ssh/authorized_keys; [ "$(grep -c . $f)" = "{{ ssh_authorized_keys | length }}" ] && ! grep -v '^ssh-ed25519 ' $f
-      unattended upgrades for security only: >-
-        [ "$(apt-config dump Unattended-Upgrade::Origins-Pattern | grep -c 'origin=')" = 1 ] && apt-config dump Unattended-Upgrade::Origins-Pattern | grep -q 'codename=${distro_codename}-security,label=Debian-Security'
+      unattended upgrades from Debian and the Raspberry Pi archive, previous kernels kept: >-
+        o=$(apt-config dump Unattended-Upgrade::Origins-Pattern); [ "$(grep -c 'origin=' <<<"$o")" = 4 ] &&
+        grep -q 'label=Debian-Security' <<<"$o" && grep -q 'origin=Raspberry Pi Foundation' <<<"$o" &&
+        apt-get -s -o Debug::pkgAutoRemove=1 autoremove 2>&1 | grep -qx 'Amount of kernels to keep 4'
       no Wi-Fi password on the boot partition: >-
         ! grep -qi password /boot/firmware/network-config
       journal in RAM only: >-

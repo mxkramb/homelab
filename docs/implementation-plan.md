@@ -101,7 +101,7 @@ Findings on the Pi 5 (2026-12-20), see `ansible/README.md` for the roles:
 
 - The image already keeps the journal in RAM (`Storage=volatile`), mounts `/` with `noatime` and ships no rsyslog; the roles pin this down anyway, so a future image cannot silently change it.
 - The image default for swap is `zram+file` (`rpi-swap`): zram plus a 2 GiB `/var/swap` on the disk for idle pages. Set to `zram` only; the file is removed.
-- Unattended upgrades: the Debian default also installs point releases. The role clears the origins and allows only `trixie-security`.
+- Unattended upgrades: the Debian default also installs point releases. The role clears the origins and allows only `trixie-security`. Changed 2026-12-21 (owner decision): every source, with a kernel rollback path ([runbook](runbooks/node-updates.md)).
 - The bootloader was one release behind and booted with `BOOT_ORDER=0xf461` (SD first). Updated, now `0xf416`.
 - First run 9 changes and one reboot, second run 0 changes, `verify.yml` 15 of 15. Acceptance test: passed: 75.6 GB written and 75.2 GB verified by checksum under full CPU load, SoC at most 69.7 °C, NVMe at most 45 °C (warning threshold 80 °C), no throttling, no under-voltage, no SMART or kernel errors.
 

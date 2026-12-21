@@ -1,7 +1,17 @@
-// Managed by Ansible (role base). Security updates only; the Debian default
-// would also install stable point releases. Reboots are left to kured.
+// Managed by Ansible (role base).
+// Everything the node's sources offer, installed on its own (owner decision 2026-12-21):
+// Debian security, point releases and stable-updates, and the Raspberry Pi archive
+// (kernel, firmware, bootloader releases). Only Debian majors stay manual (reflash).
+// Reboots are left to kured, in its night window. Recovery: docs/runbooks/node-updates.md
 #clear Unattended-Upgrade::Origins-Pattern;
 Unattended-Upgrade::Origins-Pattern {
   "origin=Debian,codename=${distro_codename}-security,label=Debian-Security";
+  "origin=Debian,codename=${distro_codename},label=Debian";
+  "origin=Debian,codename=${distro_codename}-updates";
+  "origin=Raspberry Pi Foundation,codename=${distro_codename}";
 };
 Unattended-Upgrade::Automatic-Reboot "false";
+// apt keeps the booted kernel and the newest ones; it counts each flavour (rpi-2712 for
+// the Pi 5, rpi-v8 for older boards) on its own. 4 keeps the previous version of both,
+// so a bad kernel can be rolled back without a download.
+APT::NeverAutoRemove::KernelCount "4";

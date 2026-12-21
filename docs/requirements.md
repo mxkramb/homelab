@@ -51,7 +51,7 @@ No Terraform/OpenTofu: there is no API through which resources are created.
 ## 5. Operating system
 
 - Raspberry Pi OS Lite 64-bit (Trixie), same version on all nodes.
-- `unattended-upgrades` for security updates only, no automatic reboot. kured coordinates reboots in the cluster, node by node in a night window.
+- `unattended-upgrades` for every update the node's sources offer (Debian security, point releases, stable-updates, the Raspberry Pi archive with kernel and firmware), no automatic reboot. Debian majors stay manual (reflash). Recovery: [runbook](runbooks/node-updates.md). kured coordinates reboots in the cluster, node by node in a night window.
 - Reduce write load: journald in RAM only, no rsyslog, log limits for kubelet/containerd, `noatime`, weekly `fstrim`.
 
 ## 6. Kubernetes

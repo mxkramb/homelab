@@ -16,7 +16,7 @@ tools/ansible-run ansible pi5 -b -a 'kubectl get pods -A'  # kubectl runs on the
 
 | Role | What it does |
 |---|---|
-| `base` | packages (incl. smartmontools, fio, stress-ng), time zone, unattended-upgrades for Debian security only and never rebooting (kured reboots later), sshd: key only, post-quantum key exchange only |
+| `base` | packages (incl. smartmontools, fio, stress-ng), time zone, unattended-upgrades from Debian (security, point releases, updates) and the Raspberry Pi archive, previous kernel kept, never rebooting (kured reboots later), sshd: key only, post-quantum key exchange only |
 | `cloud_init_seed` | removes the Wi-Fi password from `network-config` on the boot partition (FAT, world-readable); the live copy stays in `/etc/netplan` (root only) |
 | `write_reduction` | journal in RAM only (64 MB) and not forwarded, no rsyslog, swap only in zram (the image default also writes idle pages to `/var/swap`), weekly TRIM |
 | `k3s_prereqs` | cgroup kernel parameters (set at flashing already; added with one reboot on older nodes), mounts the `scratch` partition at `/srv/scratch` by label |
