@@ -32,7 +32,7 @@ notifications:
 redis:
   image:
     repository: ecr-public.aws.com/docker/library/redis
-    tag: 8.6.4-alpine@sha256:2cc044fc5a07c9b701f8f1255a309ae9ad7856e694ac03513bf3648c01e40763
+    tag: 8.12.2-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
 
 repoServer:
   # KSOPS and its kustomize from the KSOPS image, copied in by an init container
