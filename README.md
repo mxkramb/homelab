@@ -15,6 +15,7 @@ Status: step 3 of 12 done: the Pi 5 boots from NVMe, set up by cloud-init, node 
 | `gitops/` | stage 3: everything in the cluster, managed by Argo CD |
 | `docs/` | baseline, requirements, architecture, plan, ADRs |
 | `tools/` | check and measurement scripts with tests, tool container |
+| `.github/workflows/` | CI: the same checks in the same tool image |
 
 Private workloads and real addresses live in a separate private repo. Argo CD pulls it in through a single app (architecture, section 6).
 
@@ -62,7 +63,14 @@ tools/wz pre-commit run --all-files
 ```
 
 - `tools/check_sops.py`: allows only post-quantum encrypted SOPS files and no plaintext secrets (ADR 0003). Tests: `tools/wz python3 -I tools/test_check_sops.py`
+- `tools/check_manifests.py`: renders every Helm chart an Argo CD app uses, validates all manifests with kubeconform against the cluster's Kubernetes version, and requires every image to be pinned by digest. Tests: `tools/wz python3 -I tools/test_check_manifests.py`
+- Secrets over the whole history: `tools/wz gitleaks git --redact -c .gitleaks.toml .`
+- Known vulnerabilities in dependencies: `tools/wz osv-scanner scan source -r .`
 - Flashing: `tools/wz bootstrap/raspberry-pi/test_write_disk.sh` (not in pre-commit, needs the image), see [bootstrap/README.md](bootstrap/README.md)
+
+CI (`.github/workflows/ci.yml`) runs all of these on every push, every pull request and weekly, in the tool image built from the same Dockerfile. No secrets, no cluster access; actions pinned by commit, read-only token. zizmor (in pre-commit) checks the workflow itself.
+
+Renovate (`renovate.json5`, GitHub app) keeps every pin current: 3 days wait after a release, vulnerabilities at once; patch and digest updates of tools merge themselves once CI is green, everything the cluster runs (Argo CD, k3s) always as a pull request (ADR 0004). Versions outside standard files carry a `# renovate:` comment on the line above.
 
 ## Ansible
 

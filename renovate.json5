@@ -1,0 +1,90 @@
+// Renovate keeps every pin current (ADR 0004). Runs as the GitHub app, no own runner.
+{
+  $schema: 'https://docs.renovatebot.com/renovate-schema.json',
+  extends: [
+    'config:recommended',
+    'docker:pinDigests',
+    'helpers:pinGitHubActionDigests',
+    ':semanticCommits',
+  ],
+  timezone: 'Europe/Berlin',
+  // Wait 3 days after a release: compromised releases are usually pulled within that
+  // time (ADR 0004, with sources)
+  minimumReleaseAge: '3 days',
+  internalChecksFilter: 'strict',
+  // Known vulnerabilities at once, as a pull request, without the wait
+  vulnerabilityAlerts: {
+    minimumReleaseAge: null,
+    labels: ['security'],
+  },
+  osvVulnerabilityAlerts: true,
+  'pre-commit': {
+    enabled: true,
+  },
+  argocd: {
+    managerFilePatterns: ['/^gitops/apps/.+\\.ya?ml$/'],
+  },
+  customManagers: [
+    {
+      // A version on the line after "# renovate: datasource=… depName=…", optionally
+      // with a digest (tag@sha256:…)
+      customType: 'regex',
+      description: 'Versions marked with a renovate comment',
+      managerFilePatterns: [
+        '/^tools/container/Dockerfile$/',
+        '/^ansible/.+\\.ya?ml$/',
+      ],
+      matchStrings: [
+        '# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)(?: versioning=(?<versioning>\\S+))?(?: extractVersion=(?<extractVersion>\\S+))?\\n[^\\n]*?[=:] *"?(?<currentValue>[^"@\\s]+)(?:@(?<currentDigest>sha256:[a-f0-9]{64}))?"?',
+      ],
+    },
+    {
+      // A commit on the line after "# renovate: datasource=git-… depName=… branch=|tag=…"
+      customType: 'regex',
+      description: 'Commits marked with a renovate comment',
+      managerFilePatterns: [
+        '/^tools/container/requirements\\.yml$/',
+        '/^tools/.+\\.py$/',
+      ],
+      matchStrings: [
+        '# renovate: datasource=(?<datasource>git-\\S+) depName=(?<depName>\\S+) (?:branch|tag)=(?<currentValue>\\S+)\\n[^\\n]*?[=:] *"?(?<currentDigest>[a-f0-9]{40})"?',
+      ],
+    },
+  ],
+  packageRules: [
+    {
+      // Tools, actions, hooks: patches and digest updates merge themselves once CI is green
+      matchUpdateTypes: ['patch', 'digest', 'pin', 'pinDigest'],
+      automerge: true,
+      automergeType: 'branch',
+    },
+    {
+      // Platform (everything Argo CD deploys) and k3s: always a pull request
+      matchFileNames: [
+        'gitops/**',
+        'ansible/inventory/group_vars/k3s_cluster.yml',
+        'tools/container/requirements.yml',
+      ],
+      automerge: false,
+      labels: ['platform'],
+    },
+    {
+      groupName: 'Argo CD',
+      matchPackageNames: ['argo-cd', 'quay.io/argoproj/argocd'],
+    },
+    {
+      // The collection resolves its own dependency; the regex manager tracks it
+      matchManagers: ['ansible-galaxy'],
+      matchDepNames: ['/k3s-ansible/'],
+      enabled: false,
+    },
+    {
+      // The schema repositories change daily; once a week is enough
+      matchDepNames: [
+        'https://github.com/yannh/kubernetes-json-schema',
+        'https://github.com/datreeio/CRDs-catalog',
+      ],
+      schedule: ['* 0-6 * * 1'],
+    },
+  ],
+}

@@ -20,6 +20,12 @@ repos:
     rev: cba56bcde1fdd01c1deb3f945e69764c291a6530  # frozen: v1.38.0
     hooks:
       - id: yamllint
+  - repo: https://github.com/zizmorcore/zizmor-pre-commit
+    rev: c7d31dc612dffdd4d3b2f2b88b9660d3ab057ee8  # frozen: v1.33.1
+    hooks:
+      # Security lint for the GitHub workflows, offline
+      - id: zizmor
+        args: [--offline]
   - repo: local
     hooks:
       # ansible-lint from the tool image (version in tools/container/requirements.txt);
@@ -41,7 +47,7 @@ repos:
         exclude: ^tools/fixtures/
       - id: tools-tests
         name: tool tests
-        entry: sh -c 'python3 -I tools/test_check_sops.py && python3 -I tools/test_analyze_write_load.py && bootstrap/raspberry-pi/test_flash_guard.sh && bootstrap/raspberry-pi/test_layout.sh'
+        entry: sh -c 'python3 -I tools/test_check_sops.py && python3 -I tools/test_check_manifests.py && python3 -I tools/test_analyze_write_load.py && bootstrap/raspberry-pi/test_flash_guard.sh && bootstrap/raspberry-pi/test_layout.sh'
         language: system
         pass_filenames: false
         files: ^(tools|bootstrap)/

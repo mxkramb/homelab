@@ -10,6 +10,9 @@ toolkit="$(cd "$(dirname "$0")/.." && pwd)"
 repo="$(git rev-parse --show-toplevel 2>/dev/null || echo "$toolkit")"
 image="homelab-tools:$(sha256sum "$toolkit/tools/container/Dockerfile" "$toolkit/tools/container/requirements.txt" "$toolkit/tools/container/requirements.yml" "$toolkit/tools/container/entrypoint.sh" | sha256sum | cut -c1-12)"
 
+# CI builds the image itself (with a layer cache) and asks for the name
+if [ "${1:-}" = --image-name ]; then echo "$image"; exit 0; fi
+
 if ! docker image inspect "$image" >/dev/null 2>&1; then
   docker build -q -t "$image" "$toolkit/tools/container" >/dev/null
 fi

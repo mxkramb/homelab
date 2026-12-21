@@ -1,0 +1,54 @@
+"""Tests for the offline logic of check_manifests.py: python3 -I tools/test_check_manifests.py"""
+
+import pathlib
+import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import check_manifests as cm  # noqa: E402
+
+DIGEST = "@sha256:" + "a" * 64
+
+pod = {
+    "kind": "Deployment",
+    "spec": {"template": {"spec": {
+        "initContainers": [{"name": "init", "image": "busybox:1.37" + DIGEST}],
+        "containers": [{"name": "app", "image": "nginx:1.29"}, {"name": "side", "image": "redis:8" + DIGEST}],
+    }}},
+}
+assert cm.unpinned([pod]) == ["nginx:1.29"], cm.unpinned([pod])
+assert cm.unpinned([{"image": "x@sha256:abc"}]) == ["x@sha256:abc"], "short digest counts as unpinned"
+assert cm.unpinned([{"spec": {"image": {"repository": "x"}}}]) == [], "only string values are images"
+
+app = {
+    "kind": "Application",
+    "metadata": {"name": "argocd"},
+    "spec": {
+        "destination": {"namespace": "argocd"},
+        "sources": [
+            {"repoURL": "https://charts.example", "chart": "argo-cd", "targetRevision": "1.2.3",
+             "helm": {"valueFiles": ["$values/gitops/x/values.yaml"]}},
+            {"repoURL": "git@example:repo.git", "targetRevision": "main", "ref": "values"},
+            {"repoURL": "git@example:repo.git", "targetRevision": "main", "path": "gitops/x"},
+        ],
+    },
+}
+(src,) = list(cm.chart_sources(app))
+assert src["name"] == "argocd" and src["chart"] == "argo-cd" and src["version"] == "1.2.3"
+assert src["namespace"] == "argocd" and src["values"] == [cm.ROOT / "gitops/x/values.yaml"]
+
+single = {"kind": "Application", "metadata": {"name": "a"},
+          "spec": {"source": {"repoURL": "r", "path": "p", "targetRevision": "main"}}}
+assert list(cm.chart_sources(single)) == []
+
+outside = {"kind": "Application", "metadata": {"name": "a"},
+           "spec": {"source": {"repoURL": "r", "chart": "c", "targetRevision": "1",
+                               "helm": {"valueFiles": ["/etc/values.yaml"]}}}}
+try:
+    list(cm.chart_sources(outside))
+    raise AssertionError("value files outside the repo must be refused")
+except ValueError:
+    pass
+
+assert cm.kubernetes_version().count(".") == 2 and cm.kubernetes_version().endswith(".0")
+
+print("check_manifests: all tests passed")

@@ -1,0 +1,83 @@
+# Checks on every push and pull request; the same tool image as on the laptop (ADR 0009),
+# so a green run here means the same as a green run there. No secrets, no cluster access
+# (docs/requirements.md, section 9). Actions pinned by commit SHA (ADR 0004).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 5 * * 1"  # weekly, for vulnerabilities published since the last push
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Lint, secrets, manifests, dependencies
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0  # gitleaks scans the whole history
+          persist-credentials: false
+
+      - name: Name of the tool image
+        id: image
+        run: echo "name=$(tools/wz --image-name)" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
+
+      - name: Build the tool image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
+        with:
+          context: tools/container
+          load: true
+          tags: ${{ steps.image.outputs.name }}
+          cache-from: type=gha,scope=tools
+          cache-to: type=gha,scope=tools,mode=max
+
+      - name: pre-commit hooks (yamllint, ansible-lint, SOPS check, tool tests, ...)
+        run: tools/wz pre-commit run --all-files --show-diff-on-failure
+
+      - name: gitleaks over the whole history
+        run: tools/wz gitleaks git --redact --no-banner -c .gitleaks.toml .
+
+      - name: Render charts, validate manifests, images pinned by digest
+        run: tools/wz python3 -I tools/check_manifests.py
+
+      - name: OSV-Scanner on dependencies
+        run: tools/wz osv-scanner scan source -r .
+
+  flash:
+    name: Flash test against an image file
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Name of the tool image
+        id: image
+        run: echo "name=$(tools/wz --image-name)" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
+
+      - name: Build the tool image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
+        with:
+          context: tools/container
+          load: true
+          tags: ${{ steps.image.outputs.name }}
+          cache-from: type=gha,scope=tools
+
+      - name: flash.yml writes an image file, the test checks it
+        run: tools/wz bootstrap/raspberry-pi/test_write_disk.sh

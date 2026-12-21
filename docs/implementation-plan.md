@@ -130,6 +130,10 @@ Findings (k3s v1.37.4+k3s1, collection 1.3.0, see `ansible/README.md`):
 - CI on GitHub runners: render, kubeconform, ansible-lint, gitleaks, OSV-Scanner, flash test. Actions pinned by SHA, minimal permissions.
 - Renovate as a GitHub app with the rules from the requirements. The **owner** installs the app.
 - Done when: a change in Git reaches the cluster without manual steps, all apps "Synced/Healthy".
+- Result (2026-12-21): apps `root`, `argocd`, `private` Synced/Healthy, a pushed change reaches the cluster within one poll (180 s) or at once with `ansible/argocd-refresh.yml`. `verify.yml` 29 of 29.
+- CI (`.github/workflows/ci.yml`): pre-commit (with zizmor for the workflow), gitleaks over the whole history, `tools/check_manifests.py` (Helm render, kubeconform against the cluster version and pinned schema commits, images by digest), OSV-Scanner, flash test. Everything in the tool image from the same Dockerfile, so laptop and CI agree; a clean clone without `.secrets` and the private repo passes.
+- Renovate: config checked with `renovate-config-validator` and a local extract run; it finds 50 pins in 9 managers. Argo CD, k3s and the k3s collection always as pull requests.
+- Deferred until the repo is public: CodeQL / code scanning (needs GitHub Advanced Security on private repos) and required status checks via branch protection or rulesets. Until then CI minutes count against the free quota for private repos.
 
 ## Step 5: Platform
 
