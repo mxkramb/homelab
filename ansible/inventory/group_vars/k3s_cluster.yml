@@ -17,6 +17,8 @@ server_config_yaml: |
   # Envoy Gateway is the only entry point (ADR 0005)
   disable:
     - traefik
+    # local-path-provisioner comes from GitOps with a second path (gitops/platform/local-path)
+    - local-storage
   # Fewer writes: at most 2 x 10 MiB logs per container (architecture, write load)
   kubelet-arg:
     - container-log-max-size=10Mi

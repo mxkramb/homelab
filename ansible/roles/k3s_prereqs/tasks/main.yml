@@ -51,3 +51,19 @@
     enabled: true
     state: started
     daemon_reload: "{{ k3s_prereqs_unit.changed }}"
+
+# local-path-provisioner creates volumes only below a directory with this marker, so a
+# volume never lands on the system partition while scratch is not mounted
+- name: Base directories for local volumes
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0700"
+  loop: "{{ k3s_prereqs_volume_dirs }}"
+
+- name: Marker in each base directory
+  ansible.builtin.copy:
+    content: "Base directory of local-path-provisioner, managed by Ansible (role k3s_prereqs)\n"
+    dest: "{{ item }}/.local-path-root"
+    mode: "0644"
+  loop: "{{ k3s_prereqs_volume_dirs }}"

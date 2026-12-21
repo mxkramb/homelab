@@ -1,0 +1,22 @@
+# local-path-provisioner from GitOps instead of the k3s add-on (disabled in
+# ansible/inventory/group_vars/k3s_cluster.yml): k3s rewrites its own ConfigMap, so it
+# cannot serve a second path. One provisioner, two StorageClasses (docs/architecture.md,
+# section 3). Renovate moves the ref and the image together (group "local-path-provisioner").
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - https://github.com/rancher/local-path-provisioner//deploy?ref=v0.0.39
+  - storageclasses.yaml
+images:
+  - name: docker.io/rancher/local-path-provisioner
+    # tag and digest in one field: Renovate skips entries with both newTag and digest
+    newTag: v0.0.39@sha256:1032cd465cdc5be1a30ac0516d19faa853effcb8affba6b5a3d9c71779dc54a7
+patches:
+  - path: config.yaml
+  # Replaced by local-system and local-scratch
+  - patch: |-
+      $patch: delete
+      apiVersion: storage.k8s.io/v1
+      kind: StorageClass
+      metadata:
+        name: local-path

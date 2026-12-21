@@ -67,12 +67,26 @@
         kubectl get --raw /api/v1/nodes/{{ inventory_hostname }}/proxy/configz | grep -q '"containerLogMaxSize":"10Mi","containerLogMaxFiles":2'
       secrets encrypted at rest: >-
         k3s secrets-encrypt status | grep -q 'Encryption Status: Enabled'
-      default StorageClass creates local volumes: >-
-        [ "$(kubectl get storageclass local-path -o jsonpath='{.metadata.annotations.defaultVolumeType}')" = local ]
       config and kubeconfig readable by root only: >-
         [ "$(stat -c %a /etc/rancher/k3s/config.yaml /etc/rancher/k3s/k3s.yaml | sort -u)" = 600 ]
   tasks:
     - name: K3s checks
+      ansible.builtin.include_tasks: tasks/checks.yml
+
+- name: Verify storage
+  hosts: server
+  become: true
+  gather_facts: false
+  vars:
+    checks:
+      exactly local-system (default) and local-scratch, both creating local volumes: >-
+        [ "$(kubectl get storageclass -o jsonpath='{range .items[*]}{.metadata.name}={.metadata.annotations.defaultVolumeType}={.metadata.annotations.storageclass\.kubernetes\.io/is-default-class}{" "}{end}')"
+        = 'local-scratch=local= local-system=local=true ' ]
+      volume base directories marked, the scratch one on the scratch partition: >-
+        test -e /var/lib/local-path/.local-path-root && test -e /srv/scratch/local-path/.local-path-root &&
+        [ "$(findmnt -no TARGET --target /srv/scratch/local-path)" = /srv/scratch ]
+  tasks:
+    - name: Storage checks
       ansible.builtin.include_tasks: tasks/checks.yml
 
 - name: Verify Argo CD

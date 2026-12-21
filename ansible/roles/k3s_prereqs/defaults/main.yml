@@ -1,4 +1,9 @@
 k3s_prereqs_scratch_mount: /srv/scratch
+# Base directories of the StorageClasses local-system and local-scratch, as in
+# gitops/platform/local-path/config.yaml
+k3s_prereqs_volume_dirs:
+  - /var/lib/local-path
+  - "{{ k3s_prereqs_scratch_mount }}/local-path"
 # Same list as the k3s-ansible collection adds on a Raspberry Pi
 k3s_prereqs_kernel_params:
   - cgroup_enable=cpuset

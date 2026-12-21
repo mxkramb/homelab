@@ -143,6 +143,11 @@
       matchPackageNames: ['rancher/system-upgrade-controller'],
     },
     {
+      // Upstream manifests (kustomize ref) and provisioner image move together
+      groupName: 'local-path-provisioner',
+      matchPackageNames: ['rancher/local-path-provisioner', 'docker.io/rancher/local-path-provisioner'],
+    },
+    {
       // A Kubernetes minor removes APIs: a pull request. Patches merge themselves.
       matchDepNames: ['k3s-io/k3s', 'rancher/k3s-upgrade'],
       matchUpdateTypes: ['minor', 'major'],

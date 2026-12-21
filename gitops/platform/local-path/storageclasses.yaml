@@ -1,0 +1,25 @@
+# Paths per class in config.yaml. Volumes of type "local", not hostPath, so Velero can
+# back them up (docs/architecture.md, section 3). A volume stays on the node it was
+# created on.
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: local-system
+  annotations:
+    # Charts that name no class land on the system partition
+    storageclass.kubernetes.io/is-default-class: "true"
+    defaultVolumeType: local
+provisioner: rancher.io/local-path
+volumeBindingMode: WaitForFirstConsumer
+reclaimPolicy: Delete
+---
+# Large, disposable data only (caches): the scratch partition can be recreated empty
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: local-scratch
+  annotations:
+    defaultVolumeType: local
+provisioner: rancher.io/local-path
+volumeBindingMode: WaitForFirstConsumer
+reclaimPolicy: Delete

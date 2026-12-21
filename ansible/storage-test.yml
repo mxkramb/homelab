@@ -1,0 +1,98 @@
+# End-to-end test of the StorageClasses: one volume per class, a pod writes a file, the
+# file must land in the class's base directory on the right partition, and deleting the
+# claim must remove the directory again. Leaves nothing behind.
+#   tools/ansible-run ansible-playbook ansible/storage-test.yml
+- name: Storage test
+  hosts: server
+  become: true
+  gather_facts: false
+  vars:
+    storage_test_ns: storage-test
+    # class: base directory and the mount point it must live on
+    storage_test_classes:
+      local-system: {dir: /var/lib/local-path, mount: /}
+      local-scratch: {dir: /srv/scratch/local-path, mount: /srv/scratch}
+  tasks:
+    - name: Test, then clean up whatever happened
+      block:
+        - name: Claim and pod per class
+          ansible.builtin.command:
+            argv: [kubectl, apply, -f, -]
+            stdin: |
+              apiVersion: v1
+              kind: Namespace
+              metadata:
+                name: {{ storage_test_ns }}
+              {% for class in storage_test_classes %}
+              ---
+              apiVersion: v1
+              kind: PersistentVolumeClaim
+              metadata:
+                name: {{ class }}
+                namespace: {{ storage_test_ns }}
+              spec:
+                storageClassName: {{ class }}
+                accessModes: [ReadWriteOnce]
+                resources:
+                  requests:
+                    storage: 1Mi
+              ---
+              apiVersion: v1
+              kind: Pod
+              metadata:
+                name: {{ class }}
+                namespace: {{ storage_test_ns }}
+              spec:
+                restartPolicy: Never
+                containers:
+                  - name: write
+                    image: docker.io/library/busybox:1.38.0@sha256:850f8d5ddea5167d5818f023fbbf809d9dcffc9d3c844e597e26b27b401ab7d5
+                    command: [sh, -c, echo {{ class }} > /data/probe]
+                    securityContext:
+                      runAsUser: 65534
+                      allowPrivilegeEscalation: false
+                    volumeMounts:
+                      - {name: data, mountPath: /data}
+                volumes:
+                  - name: data
+                    persistentVolumeClaim:
+                      claimName: {{ class }}
+              {% endfor %}
+          changed_when: true
+
+        - name: Pods finished
+          ansible.builtin.command: >-
+            kubectl wait -n {{ storage_test_ns }} --for=jsonpath='{.status.phase}'=Succeeded pod --all --timeout=120s
+          changed_when: false
+
+        - name: Each file in its class's directory, on its partition, in a local volume
+          ansible.builtin.shell:
+            cmd: >-
+              set -o pipefail;
+              pv=$(kubectl get pvc -n {{ storage_test_ns }} {{ item.key }} -o jsonpath='{.spec.volumeName}');
+              path=$(kubectl get pv $pv -o jsonpath='{.spec.local.path}');
+              [ "$(dirname $path)" = {{ item.value.dir }} ] &&
+              [ "$(cat $path/probe)" = {{ item.key }} ] &&
+              [ "$(findmnt -no TARGET --target $path)" = {{ item.value.mount }} ] &&
+              echo $path
+            executable: /bin/bash
+          loop: "{{ storage_test_classes | dict2items }}"
+          loop_control:
+            label: "{{ item.key }}"
+          register: storage_test_paths
+          changed_when: false
+      always:
+        - name: Delete the test namespace
+          ansible.builtin.command: kubectl delete namespace {{ storage_test_ns }} --wait=true --timeout=120s
+          changed_when: true
+
+    - name: Volume directories removed with their claims
+      ansible.builtin.stat:
+        path: "{{ item.stdout }}"
+      loop: "{{ storage_test_paths.results }}"
+      loop_control:
+        label: "{{ item.item.key }}"
+      register: storage_test_gone
+      until: not storage_test_gone.stat.exists
+      retries: 24
+      delay: 5
