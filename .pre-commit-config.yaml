@@ -41,7 +41,7 @@ repos:
         name: SOPS post-quantum only, no plaintext secrets
         entry: python tools/check_sops.py
         language: python
-        additional_dependencies: [pyyaml==6.0.3]
+        additional_dependencies: [pyyaml==6.0.5]
         files: \.(ya?ml|json)$
         # deliberately invalid test files of the check itself
         exclude: ^tools/fixtures/
