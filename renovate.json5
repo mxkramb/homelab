@@ -63,6 +63,25 @@
   ],
   packageRules: [
     {
+      // The 3-day wait needs a release date. The AWS mirror and GHCR report none, so their
+      // updates would wait forever. Look the same images up on Docker Hub, which has dates;
+      // the digests are identical (checked 2026-12-21). CI checks that every dependency has
+      // dates (tools/check_release_dates.py).
+      matchDepNames: ['ecr-public.aws.com/docker/library/redis'],
+      overridePackageName: 'docker.io/library/redis',
+    },
+    {
+      matchDepNames: ['ghcr.io/renovatebot/renovate'],
+      overridePackageName: 'docker.io/renovate/renovate',
+    },
+    {
+      // Argo CD images exist only on Quay, which reports no dates to Renovate. The image is
+      // released together with the chart (which keeps its wait) and grouped with it below.
+      // Accepted exception, ADR 0012.
+      matchDepNames: ['quay.io/argoproj/argocd'],
+      minimumReleaseAgeBehaviour: 'timestamp-optional',
+    },
+    {
       // Patch, minor and digest updates merge themselves after the wait, once CI is green
       matchUpdateTypes: ['patch', 'minor', 'digest', 'pin', 'pinDigest'],
       automerge: true,

@@ -73,6 +73,27 @@ jobs:
             -v "$PWD/gitops/platform/renovate:/t:ro" -w /t --entrypoint node "$image" \
             --test github-app-token.test.mjs
 
+  # Renovate's 3-day wait needs release dates; a registry without them leaves updates
+  # pending forever, silently (tools/check_release_dates.py). Lookup only, against the
+  # checkout, no token. Not a required check: it depends on public registries being up.
+  release-dates:
+    name: Every dependency has release dates
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Renovate lookup in the CronJob's image, log checked
+        run: |
+          image=$(grep -m1 -oE 'ghcr.io/renovatebot/renovate:[^[:space:]]+' gitops/platform/renovate/cronjob.yaml)
+          chmod -R a+rwX .
+          docker run --rm --read-only --user 12021:0 --tmpfs /tmp:exec,mode=1777 --tmpfs /cache:mode=1777 \
+            -v "$PWD:/usr/src/app/repo" -w /usr/src/app/repo \
+            -e RENOVATE_PLATFORM=local -e LOG_LEVEL=debug -e LOG_FORMAT=json "$image" > renovate.log 2>&1 || true
+          python3 -I tools/check_release_dates.py < renovate.log
+
   flash:
     name: Flash test against an image file
     runs-on: ubuntu-26.04

@@ -53,7 +53,7 @@ repos:
         files: ^(tools/diagram\.py|docs/diagram/)
       - id: tools-tests
         name: tool tests
-        entry: sh -c 'python3 -I tools/test_check_sops.py && python3 -I tools/test_check_manifests.py && python3 -I tools/test_analyze_write_load.py && bootstrap/raspberry-pi/test_flash_guard.sh && bootstrap/raspberry-pi/test_layout.sh'
+        entry: sh -c 'python3 -I tools/test_check_sops.py && python3 -I tools/test_check_manifests.py && python3 -I tools/test_check_release_dates.py && python3 -I tools/test_analyze_write_load.py && bootstrap/raspberry-pi/test_flash_guard.sh && bootstrap/raspberry-pi/test_layout.sh'
         language: system
         pass_filenames: false
         files: ^(tools|bootstrap)/
