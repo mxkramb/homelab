@@ -15,23 +15,24 @@ A self-managing, self-updating Kubernetes platform, post-quantum by default.</p>
 
 ## Highlights
 
-- **End to end from one repo**
-  - disk → operating system → Kubernetes → apps
-  - cluster rebuild in minutes
-- **GitOps, pull only**
-  - Argo CD runs the cluster, including itself
-  - CI never touches the cluster
-- **Post-quantum**
-  - secrets in Git: ML-KEM-768
-  - SSH and the Kubernetes API: hybrid ML-KEM key exchange
-- **Keeps itself current**
-  - updates flow through pull request, CI and GitOps
-  - majors wait for a human
+- **Rebuilt from scratch in minutes**
+  - wipe the cluster, run one command: Kubernetes is back in about 2 minutes, Argo CD restores the rest
+  - the same state every time: versions, images, configuration
+- **Fully GitOps, zero hand edits**
+  - every change is a commit; Argo CD applies it and manages itself too
+  - no kubectl fixes, no workarounds, no drift
+- **Secure by default**
+  - every secret in Git is post-quantum encrypted (ML-KEM-768)
+  - SSH and the Kubernetes API use hybrid post-quantum key exchange
+- **Autonomous, not just automated**
+  - the platform updates itself: Renovate proposes, CI checks, Argo CD rolls out, k3s upgrades in place
+  - every upgrade is a versioned commit, undone with one `git revert`
+  - patches and minors land on their own after CI; majors wait for a human
 - **Hardened supply chain**
   - every image, chart and action pinned by digest or commit
   - secret and vulnerability scans on every change
 - **Tested at every layer**
-  - flashing, node state and every manifest are checked automatically
+  - flashing, node state and every manifest are checked automatically. On every change. No exceptions.
 
 ## How it fits together
 
@@ -40,7 +41,8 @@ A self-managing, self-updating Kubernetes platform, post-quantum by default.</p>
   <img alt="Architecture: GitHub holds the desired state, Argo CD in the cluster pulls it, the admin machine flashes and bootstraps the node, the cluster upgrades its own k3s" src="docs/diagram/architecture-light.svg">
 </picture>
 
-Steps from the admin machine (dashed) build the node once and hand over to Argo CD. From then on Git is the only way in: Argo CD pulls the desired state, Renovate proposes updates, the upgrade controller keeps k3s current. Runs on a single node today; further nodes join the same way.
+**Once:** flash the node, run Ansible. It installs k3s and bootstraps Argo CD.<br>
+**From then on:** the platform runs and updates itself. Git is the only way in.
 
 ## Design decisions
 

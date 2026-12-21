@@ -93,9 +93,12 @@ class Canvas:
     def card(self, x, y, w, h, logo, title, sub):
         self.add(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="10" fill="{self.t["card"]}" '
                  f'stroke="{self.t["cloud"][1]}" stroke-width="1" filter="url(#shadow)"/>')
+        lines = sub if isinstance(sub, list) else [sub]
+        top = y + h / 2 - 9 * len(lines) + 6
         self.logo(logo, x + 14, y + h / 2 - 14, 28)
-        self.text(x + 54, y + h / 2 - 3, title, size=15, weight=600)
-        self.text(x + 54, y + h / 2 + 15, sub, size=12, fill=self.t["muted"])
+        self.text(x + 54, top, title, size=15, weight=600)
+        for i, line in enumerate(lines):
+            self.text(x + 54, top + 18 + 16 * i, line, size=12, fill=self.t["muted"])
 
     def arrow(self, points, color=None, width=1.6, dashed=False, marker="end"):
         color = color or self.t["line"]
@@ -141,7 +144,8 @@ def draw(theme):
     c.group(330, 230, 740, 380, "node", "Node", logo="linux")
     c.group(355, 275, 690, 225, "cluster", "Kubernetes cluster", logo="kubernetes")
     c.card(370, 325, 260, 66, "argo", "Argo CD", "syncs the cluster to Git")
-    c.card(370, 415, 260, 66, "helm", "Platform & apps", "Helm charts, Kustomize")
+    c.card(370, 410, 260, 80, "helm", "Platform & apps",
+           ["CloudNativePG, Keycloak,", "Prometheus, Envoy Gateway, …"])
     c.card(770, 325, 260, 66, "renovate", "Renovate", "proposes updates")
     c.card(770, 415, 260, 66, "k3s", "Upgrade controller", "rolls out new k3s")
     c.card(355, 520, 690, 66, "k3s", "k3s", "lightweight Kubernetes on a hardened OS")
@@ -162,7 +166,7 @@ def draw(theme):
     # GitOps: repo -> Argo CD (pull), Argo CD -> apps
     c.arrow([(500, 132), (500, 325)], color=t["pull"], width=3)
     c.label(506, 220, "pulls desired state", fill=t["pull"], anchor="start", weight=600)
-    c.arrow([(500, 391), (500, 415)])
+    c.arrow([(500, 391), (500, 410)])
     # Update path: Renovate -> pull request -> CI -> merge -> repo
     c.arrow([(900, 325), (900, 132)])
     c.label(906, 220, "pull request", anchor="start")
