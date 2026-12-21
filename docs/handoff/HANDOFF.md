@@ -29,7 +29,7 @@ As of: 2026-12-21
 
 ## Next step
 
-1. Step 5, Renovate done 2026-12-21: first runs in the cluster green for both repos (the private one extends `renovate.json5` of this repo). Pull requests come from `mxkramb-renovate[bot]` and start CI. Open: PR #2 (runner `ubuntu-26.04`, major, waits for the owner). Next in step 5: system-upgrade-controller and kured, then storage, Envoy Gateway, cert-manager, monitoring, Kyverno (implementation plan).
+1. Step 5, Renovate done 2026-12-21: first runs in the cluster green for both repos (the private one extends `renovate.json5` of this repo). Pull requests come from `mxkramb-renovate[bot]` and start CI. PR #2 (runner `ubuntu-26.04`) merged by the owner's decision. Next in step 5: system-upgrade-controller and kured, then storage, Envoy Gateway, cert-manager, monitoring, Kyverno (implementation plan).
 1. Check that CI is green on GitHub (no `gh` on the admin machine; the owner checks or the agent uses the browser on request). Then step 5 (platform).
    - Renovate is self-hosted (ADR 0012, owner decision 2026-12-21): CronJob in step 5 with an own GitHub App; the hosted Mend app is not used. Merge policy: patches, minors and vulnerability fixes merge themselves after CI, majors, Argo CD minors and k3s minors as pull requests.
    - Recovery of a broken Argo CD: `docs/runbooks/argocd-recovery.md`, `ansible/argocd.yml -e argocd_reinstall=true` (tested on the running cluster).
@@ -37,6 +37,6 @@ As of: 2026-12-21
    - Open owner decisions: a license before publication; CodeRabbit (free for public repos) once work runs through pull requests.
    - Git history kept as is for publication (owner decision 2026-12-21): old commits mention the owner's backup tool and workstation, no secrets or personal data (gitleaks over all commits: clean). Small commits show how the repo grew.
    - README: architecture diagram is an SVG drawn by `tools/diagram.py` (light and dark, Simple Icons logos, Ansible steps 1–4 per node or per cluster, nodes linked to the cluster, upgrade controller to every node; pre-commit checks it is current), since GitHub Mermaid cannot show logos or route edges. Badges: status facts (CI, post-quantum, pinning) plus a grouped tech stack.
-   - When the repo goes public: CodeQL and required status checks (implementation plan, step 4).
+   - Repo public since 2026-12-21. Ruleset on `main`: no deletion, no force push, the three CI checks required; repository admins bypass (direct pushes stay possible), so only Renovate's pull requests are held to green checks. Advanced Security: dependency graph, Dependabot alerts (no Dependabot PRs, Renovate does updates), secret protection with push protection, private vulnerability reporting, CodeQL default setup.
 2. Ad-hoc commands on a node: `tools/ansible-run ansible pi5 -b -m shell -a '<command>'`, kubectl the same way (see `ansible/README.md`).
 3. Commit and push once a package is done and checked for private data; making a repo public only with the owner's approval.
