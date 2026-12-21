@@ -51,4 +51,17 @@ except ValueError:
 
 assert cm.kubernetes_version().count(".") == 2 and cm.kubernetes_version().endswith(".0")
 
+def plan(version, image):
+    return {"kind": "Plan", "metadata": {"name": "p"},
+            "spec": {"version": version, "upgrade": {"image": image}}}
+
+
+V = "v1.37.4+k3s1"
+assert cm.k3s_mismatches([plan(V, "rancher/k3s-upgrade:v1.37.4-k3s1" + DIGEST), pod], V) == []
+assert cm.k3s_mismatches([plan("v1.37.5+k3s1", "rancher/k3s-upgrade:v1.37.4-k3s1" + DIGEST)], V) == \
+    ["Plan p: version v1.37.5+k3s1"]
+assert len(cm.k3s_mismatches([plan(V, "rancher/k3s-upgrade:v1.37.5-k3s1" + DIGEST)], V)) == 1
+assert len(cm.k3s_mismatches([plan(V, "rancher/k3s-upgrade" + DIGEST)], V)) == 1, "no tag is a mismatch"
+assert cm.k3s_mismatches([plan(V, "rancher/other:x")], V) == []
+
 print("check_manifests: all tests passed")

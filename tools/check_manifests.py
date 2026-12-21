@@ -3,7 +3,11 @@
 - Every Helm chart an Argo CD Application points to is rendered with its values.
 - kubeconform checks the rendered charts and the plain manifests against the
   Kubernetes schemas of the cluster's version and the CRD catalog.
+- Every kustomization without generators is built too (remote release manifests
+  included), so its images and resources are checked like the rest.
 - Every container image must be pinned by digest (ADR 0004).
+- The k3s version agrees everywhere: Ansible's k3s_version, the upgrade Plans'
+  version and their k3s-upgrade images (tag = version with "-" for "+").
 
 SOPS files are left out: they cannot be decrypted here, and tools/check_sops.py
 checks them. Runs in the tool container: tools/wz python3 -I tools/check_manifests.py
@@ -37,9 +41,13 @@ SCHEMAS = [
 SKIP_KINDS = ["ksops"]
 
 
+def ansible_k3s_version():
+    return yaml.safe_load((ROOT / "ansible/inventory/group_vars/k3s_cluster.yml").read_text())["k3s_version"]
+
+
 def kubernetes_version():
     """Schema version for the cluster's Kubernetes, from k3s_version (v1.37.4+k3s1 -> 1.37.0)."""
-    k3s = yaml.safe_load((ROOT / "ansible/inventory/group_vars/k3s_cluster.yml").read_text())["k3s_version"]
+    k3s = ansible_k3s_version()
     major, minor = re.match(r"^v(\d+)\.(\d+)\.", k3s).groups()
     return f"{major}.{minor}.0"
 
@@ -87,6 +95,37 @@ def unpinned(docs):
     return sorted({i for d in docs for i in images(d) if not re.search(r"@sha256:[0-9a-f]{64}$", i)})
 
 
+def k3s_mismatches(docs, expected):
+    """Plans and k3s-upgrade images whose version is not the expected k3s version."""
+    bad = []
+    for doc in docs:
+        if doc.get("kind") != "Plan":
+            continue
+        name = doc.get("metadata", {}).get("name", "?")
+        version = doc.get("spec", {}).get("version")
+        if version != expected:
+            bad.append(f"Plan {name}: version {version}")
+        for image in images(doc):
+            if image.startswith("rancher/k3s-upgrade"):
+                tag = re.match(r"^[^:@]+:([^@]+)", image)
+                if not tag or tag.group(1).replace("-k3s", "+k3s") != expected:
+                    bad.append(f"Plan {name}: image {image}")
+    return bad
+
+
+def kustomize_builds(outdir):
+    """Build every kustomization without generators (those need the SOPS key)."""
+    for path in sorted(GITOPS.rglob("kustomization.yaml")):
+        if yaml.safe_load(path.read_text()).get("generators"):
+            print(f"not built (needs the SOPS key): {path.parent.relative_to(ROOT)}", flush=True)
+            continue
+        out = subprocess.run(["kustomize", "build", str(path.parent)], check=True, capture_output=True, text=True).stdout
+        target = pathlib.Path(outdir) / ("kustomize-" + "-".join(path.parent.relative_to(GITOPS).parts) + ".yaml")
+        target.write_text(out)
+        print(f"built {path.parent.relative_to(ROOT)}", flush=True)
+        yield target
+
+
 def plain_manifests():
     for path in sorted(GITOPS.rglob("*.yaml")):
         if path.name.endswith(".sops.yaml") or path.name == "kustomization.yaml" or path.name.startswith("values"):
@@ -115,8 +154,11 @@ def main():
                     for source in chart_sources(doc):
                         rendered.append(render(source, tmp))
                         print(f"rendered {source['chart']} {source['version']} for {doc['metadata']['name']}", flush=True)
+        rendered += list(kustomize_builds(tmp))
         all_files = files + rendered
-        bad = unpinned([d for f in all_files for d in documents(f.read_text())])
+        all_docs = [d for f in all_files for d in documents(f.read_text())]
+        bad = unpinned(all_docs)
+        drift = sorted(set(k3s_mismatches(all_docs, ansible_k3s_version())))
         result = subprocess.run(
             ["kubeconform", "-strict", "-summary", "-kubernetes-version", kubernetes_version(),
              *[arg for url in SCHEMAS for arg in ("-schema-location", url)],
@@ -125,7 +167,9 @@ def main():
         )
     for image in bad:
         print(f"image not pinned by digest: {image}")
-    return 1 if bad or result.returncode else 0
+    for item in drift:
+        print(f"k3s version differs from k3s_version {ansible_k3s_version()}: {item}")
+    return 1 if bad or drift or result.returncode else 0
 
 
 if __name__ == "__main__":

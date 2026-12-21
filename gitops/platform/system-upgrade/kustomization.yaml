@@ -1,0 +1,25 @@
+# system-upgrade-controller: upgrades k3s node by node from the Plans in plans.yaml
+# (ADR 0012). Upstream release manifests, pinned by version; Renovate moves the URLs and
+# the image together (group "system-upgrade-controller").
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  # renovate: datasource=github-releases depName=rancher/system-upgrade-controller
+  - https://github.com/rancher/system-upgrade-controller/releases/download/v0.21.1/crd.yaml
+  # renovate: datasource=github-releases depName=rancher/system-upgrade-controller
+  - https://github.com/rancher/system-upgrade-controller/releases/download/v0.21.1/system-upgrade-controller.yaml
+  - plans.yaml
+images:
+  - name: rancher/system-upgrade-controller
+    # tag and digest in one field: Renovate skips entries with both newTag and digest
+    newTag: v0.21.1@sha256:14636476f2801b9b6556dd4942f3e2371e8ac9e2b33986d5a59b742bc35f5152
+patches:
+  # The image the upgrade jobs use to cordon and drain, pinned like every other image
+  - target:
+      kind: ConfigMap
+      name: default-controller-env
+    patch: |-
+      - op: replace
+        path: /data/SYSTEM_UPGRADE_JOB_KUBECTL_IMAGE
+        # renovate: datasource=docker depName=rancher/kubectl
+        value: rancher/kubectl:v1.36.2@sha256:06c7a7a9772737494ae1e0c3af90f1b5385630c147e47c1c7cea92f4bed55fbe

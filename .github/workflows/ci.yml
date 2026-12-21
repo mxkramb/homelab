@@ -86,12 +86,16 @@ jobs:
           persist-credentials: false
 
       - name: Renovate lookup in the CronJob's image, log checked
+        env:
+          # the job's own read-only token, for GitHub release lookups (rate limit)
+          RENOVATE_GITHUB_COM_TOKEN: ${{ github.token }}
         run: |
           image=$(grep -m1 -oE 'ghcr.io/renovatebot/renovate:[^[:space:]]+' gitops/platform/renovate/cronjob.yaml)
           chmod -R a+rwX .
           docker run --rm --read-only --user 12021:0 --tmpfs /tmp:exec,mode=1777 --tmpfs /cache:mode=1777 \
             -v "$PWD:/usr/src/app/repo" -w /usr/src/app/repo \
-            -e RENOVATE_PLATFORM=local -e LOG_LEVEL=debug -e LOG_FORMAT=json "$image" > renovate.log 2>&1 || true
+            -e RENOVATE_PLATFORM=local -e LOG_LEVEL=debug -e LOG_FORMAT=json \
+            -e RENOVATE_GITHUB_COM_TOKEN "$image" > renovate.log 2>&1 || true
           python3 -I tools/check_release_dates.py < renovate.log
 
   flash:

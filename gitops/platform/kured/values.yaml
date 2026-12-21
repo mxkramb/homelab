@@ -1,0 +1,25 @@
+# kured: reboots a node when unattended-upgrades left /var/run/reboot-required, one node
+# at a time, drained first. Unattended upgrades never reboot on their own (ansible/roles/base).
+image:
+  repository: ghcr.io/kubereboot/kured
+  # GHCR reports no release dates to Renovate; the image is released with the chart and
+  # grouped with it (renovate.json5, ADR 0012)
+  tag: 1.23.0@sha256:8dfd3c2e889337595731d801afc5c031b545876a29427897b3f711d2983f30c4
+
+configuration:
+  # After the k3s upgrade window (gitops/platform/system-upgrade/plans.yaml, 03:30 to
+  # 04:30); a reboot never cuts into an upgrade
+  startTime: "04:30"
+  endTime: "06:00"
+  timeZone: Europe/Berlin
+  period: 10m
+  # Not while an upgrade job runs
+  blockingPodSelector:
+    - upgrade.cattle.io/plan
+  # A single node has nowhere to move pods to, so a drain that hangs (a disruption
+  # budget, a stuck volume) must not block the reboot for good: give up after
+  # 10 minutes and reboot anyway
+  drainTimeout: 10m
+  forceReboot: true
+  # Kubernetes events and node annotations show when and why a node rebooted
+  annotateNodes: true

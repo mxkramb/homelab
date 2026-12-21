@@ -1,0 +1,25 @@
+# system-upgrade-controller and the k3s upgrade Plans: k3s versions roll out from Git,
+# node by node, in the maintenance window (ADR 0012)
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: system-upgrade
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-10"
+spec:
+  project: default
+  source:
+    repoURL: git@github.com:mxkramb/homelab.git
+    targetRevision: main
+    path: gitops/platform/system-upgrade
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: system-upgrade
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      # the CRD is large; client-side apply would exceed the annotation limit
+      - ServerSideApply=true

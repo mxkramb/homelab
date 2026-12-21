@@ -1,0 +1,57 @@
+# k3s upgrades: servers first, one node at a time, agents after the servers. Only from
+# 03:30 to 04:30, after the nightly Renovate run (03:00) and before kured's reboot
+# window (04:30 to 06:00), so an upgrade and a reboot never overlap (ADR 0012).
+# The version moves with ansible/inventory/group_vars/k3s_cluster.yml (k3s_version, used
+# for new nodes); Renovate updates all three in one pull request (group "k3s") and
+# tools/check_manifests.py fails if they differ.
+apiVersion: upgrade.cattle.io/v1
+kind: Plan
+metadata:
+  name: k3s-server
+  namespace: system-upgrade
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  concurrency: 1
+  cordon: true
+  nodeSelector:
+    matchExpressions:
+      - {key: node-role.kubernetes.io/control-plane, operator: In, values: ["true"]}
+  serviceAccountName: system-upgrade
+  window:
+    days: [monday, tuesday, wednesday, thursday, friday, saturday, sunday]
+    startTime: "03:30"
+    endTime: "04:30"
+    timeZone: Europe/Berlin
+  # renovate: datasource=github-releases depName=k3s-io/k3s versioning=regex:^v(?<major>\d+)\.(?<minor>\d+)\.(?<patch>\d+)\+k3s(?<build>\d+)$
+  version: v1.37.4+k3s1
+  upgrade:
+    image: rancher/k3s-upgrade:v1.37.4-k3s1@sha256:a7c80f64b48fe9286df409b908b9fda5e321781f50bf6d03c0b4b203efb2a1f0
+---
+apiVersion: upgrade.cattle.io/v1
+kind: Plan
+metadata:
+  name: k3s-agent
+  namespace: system-upgrade
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  concurrency: 1
+  cordon: true
+  nodeSelector:
+    matchExpressions:
+      - {key: node-role.kubernetes.io/control-plane, operator: DoesNotExist}
+  serviceAccountName: system-upgrade
+  window:
+    days: [monday, tuesday, wednesday, thursday, friday, saturday, sunday]
+    startTime: "03:30"
+    endTime: "04:30"
+    timeZone: Europe/Berlin
+  # Waits until the servers run this version
+  prepare:
+    image: rancher/k3s-upgrade:v1.37.4-k3s1@sha256:a7c80f64b48fe9286df409b908b9fda5e321781f50bf6d03c0b4b203efb2a1f0
+    args: [prepare, k3s-server]
+  # renovate: datasource=github-releases depName=k3s-io/k3s versioning=regex:^v(?<major>\d+)\.(?<minor>\d+)\.(?<patch>\d+)\+k3s(?<build>\d+)$
+  version: v1.37.4+k3s1
+  upgrade:
+    image: rancher/k3s-upgrade:v1.37.4-k3s1@sha256:a7c80f64b48fe9286df409b908b9fda5e321781f50bf6d03c0b4b203efb2a1f0

@@ -49,6 +49,19 @@
       ],
     },
     {
+      // gitops/platform: what the kubernetes and kustomize managers do not see. Each on the
+      // line after "# renovate: datasource=… depName=…": a release download URL, an image
+      // reference in a plain value (name:tag@digest), or a "version:" field.
+      customType: 'regex',
+      description: 'Versions in gitops/platform marked with a renovate comment',
+      managerFilePatterns: ['/^gitops/platform/.+\\.ya?ml$/'],
+      matchStrings: [
+        '# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\n\\s*- https://\\S+?/releases/download/(?<currentValue>[^/\\s]+)/',
+        '# renovate: datasource=(?<datasource>docker) depName=(?<depName>\\S+)\\n\\s*\\w+: [^\\s:]+:(?<currentValue>[^@\\s]+)@(?<currentDigest>sha256:[a-f0-9]{64})',
+        '# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+) versioning=(?<versioning>\\S+)\\n\\s*version: (?<currentValue>\\S+)',
+      ],
+    },
+    {
       // A commit on the line after "# renovate: datasource=git-… depName=… branch=|tag=…"
       customType: 'regex',
       description: 'Commits marked with a renovate comment',
@@ -82,6 +95,15 @@
       minimumReleaseAgeBehaviour: 'timestamp-optional',
     },
     {
+      // Same for kured: its image is only on GHCR, released with the chart
+      matchDepNames: ['ghcr.io/kubereboot/kured'],
+      minimumReleaseAgeBehaviour: 'timestamp-optional',
+    },
+    {
+      groupName: 'kured',
+      matchPackageNames: ['kured', 'ghcr.io/kubereboot/kured'],
+    },
+    {
       // Patch, minor and digest updates merge themselves after the wait, once CI is green
       matchUpdateTypes: ['patch', 'minor', 'digest', 'pin', 'pinDigest'],
       automerge: true,
@@ -105,8 +127,24 @@
       labels: ['platform'],
     },
     {
+      // One k3s version in three places (Ansible for new nodes, the upgrade Plans' version
+      // and their image): one pull request, CI checks they agree
+      groupName: 'k3s',
+      matchDepNames: ['k3s-io/k3s', 'rancher/k3s-upgrade'],
+    },
+    {
+      // Image tags are the k3s version with "-" for "+"
+      matchDepNames: ['rancher/k3s-upgrade'],
+      versioning: 'regex:^v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-k3s(?<build>\\d+)$',
+    },
+    {
+      // Release manifests and controller image move together
+      groupName: 'system-upgrade-controller',
+      matchPackageNames: ['rancher/system-upgrade-controller'],
+    },
+    {
       // A Kubernetes minor removes APIs: a pull request. Patches merge themselves.
-      matchDepNames: ['k3s-io/k3s'],
+      matchDepNames: ['k3s-io/k3s', 'rancher/k3s-upgrade'],
       matchUpdateTypes: ['minor', 'major'],
       automerge: false,
       labels: ['platform'],
