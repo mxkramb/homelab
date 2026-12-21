@@ -4,12 +4,14 @@
 A self-managing, self-updating Kubernetes platform, post-quantum by default.</p>
 
 <p align="center">
-<a href="https://github.com/mxkramb/homelab/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/mxkramb/homelab/actions/workflows/ci.yml/badge.svg?branch=main"></a> <a href="docs/adr/0003-post-quantum-secrets.md"><img alt="secrets: ML-KEM-768" src="https://img.shields.io/badge/secrets-ML--KEM--768-2EA44F?style=flat-square"></a> <a href="docs/adr/0011-ed25519-signatures.md"><img alt="SSH key exchange: ML-KEM-768 hybrid" src="https://img.shields.io/badge/SSH%20key%20exchange-ML--KEM--768%20hybrid-2EA44F?style=flat-square"></a> <a href="docs/adr/0004-pinning-and-renovate.md"><img alt="dependencies: pinned by digest" src="https://img.shields.io/badge/dependencies-pinned%20by%20digest-2EA44F?style=flat-square"></a>
+<a href="https://github.com/mxkramb/homelab/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/mxkramb/homelab/actions/workflows/ci.yml/badge.svg?branch=main"></a> <a href="docs/adr/0003-post-quantum-secrets.md"><img alt="post-quantum: ML-KEM-768 hybrid" src="https://img.shields.io/badge/post--quantum-ML--KEM--768%20hybrid-2EA44F?style=flat-square"></a> <a href="docs/adr/0004-pinning-and-renovate.md"><img alt="dependencies: pinned by digest" src="https://img.shields.io/badge/dependencies-pinned%20by%20digest-2EA44F?style=flat-square"></a>
 </p>
 
-<p align="center">
-<a href="docs/adr/0002-k3s.md"><img alt="Kubernetes" src="https://img.shields.io/badge/Kubernetes-326CE5?style=for-the-badge&logo=kubernetes&logoColor=white"></a> <a href="docs/adr/0002-k3s.md"><img alt="k3s" src="https://img.shields.io/badge/k3s-FFC61C?style=for-the-badge&logo=k3s&logoColor=black"></a> <a href="gitops/"><img alt="Argo CD" src="https://img.shields.io/badge/Argo%20CD-EF7B4D?style=for-the-badge&logo=argo&logoColor=white"></a> <a href="gitops/"><img alt="Helm" src="https://img.shields.io/badge/Helm-0F1689?style=for-the-badge&logo=helm&logoColor=white"></a> <a href="ansible/"><img alt="Ansible" src="https://img.shields.io/badge/Ansible-EE0000?style=for-the-badge&logo=ansible&logoColor=white"></a> <a href=".github/workflows/ci.yml"><img alt="GitHub Actions" src="https://img.shields.io/badge/GitHub%20Actions-2088FF?style=for-the-badge&logo=githubactions&logoColor=white"></a> <a href="renovate.json5"><img alt="Renovate" src="https://img.shields.io/badge/Renovate-1A1F6C?style=for-the-badge&logo=renovate&logoColor=white"></a> <a href="docs/adr/0003-post-quantum-secrets.md"><img alt="SOPS + age" src="https://img.shields.io/badge/SOPS%20%2B%20age-5C2D91?style=for-the-badge"></a>
-</p>
+<table align="center">
+<tr><td align="right"><b>Platform</b></td><td><a href="docs/adr/0002-k3s.md"><img alt="Kubernetes" src="https://img.shields.io/badge/Kubernetes-326CE5?style=for-the-badge&logo=kubernetes&logoColor=white"></a> <a href="docs/adr/0002-k3s.md"><img alt="k3s" src="https://img.shields.io/badge/k3s-FFC61C?style=for-the-badge&logo=k3s&logoColor=white"></a> <a href="gitops/"><img alt="Argo CD" src="https://img.shields.io/badge/Argo%20CD-EF7B4D?style=for-the-badge&logo=argo&logoColor=white"></a> <a href="gitops/"><img alt="Helm" src="https://img.shields.io/badge/Helm-0F1689?style=for-the-badge&logo=helm&logoColor=white"></a></td></tr>
+<tr><td align="right"><b>Automation & CI</b></td><td><a href="ansible/"><img alt="Ansible" src="https://img.shields.io/badge/Ansible-EE0000?style=for-the-badge&logo=ansible&logoColor=white"></a> <a href=".github/workflows/ci.yml"><img alt="GitHub Actions" src="https://img.shields.io/badge/GitHub%20Actions-2088FF?style=for-the-badge&logo=githubactions&logoColor=white"></a> <a href="renovate.json5"><img alt="Renovate" src="https://img.shields.io/badge/Renovate-1A1F6C?style=for-the-badge&logo=renovate&logoColor=white"></a></td></tr>
+<tr><td align="right"><b>Secrets</b></td><td><a href="docs/adr/0003-post-quantum-secrets.md"><img alt="SOPS" src="https://img.shields.io/badge/SOPS-3B4A5A?style=for-the-badge"></a> <a href="docs/adr/0003-post-quantum-secrets.md"><img alt="age" src="https://img.shields.io/badge/age-3B4A5A?style=for-the-badge"></a></td></tr>
+</table>
 
 ## Highlights
 
@@ -33,55 +35,12 @@ A self-managing, self-updating Kubernetes platform, post-quantum by default.</p>
 
 ## How it fits together
 
-```mermaid
-%%{init: {'theme':'base','themeVariables':{'fontFamily':'Inter, Segoe UI, Helvetica, sans-serif','fontSize':'16px','lineColor':'#64748b','primaryTextColor':'#0f172a','edgeLabelBackground':'#ffffff'}}}%%
-flowchart TB
-  subgraph GH["GitHub"]
-    repo[("Git repository<br/>desired state")]
-    ci(["CI checks"])
-  end
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagram/architecture-dark.svg">
+  <img alt="Architecture: GitHub holds the desired state, Argo CD in the cluster pulls it, the admin machine flashes and bootstraps the node, the cluster upgrades its own k3s" src="docs/diagram/architecture-light.svg">
+</picture>
 
-  subgraph NODE["Node · Linux"]
-    os(["hardened OS"])
-    k3s(["k3s"])
-    subgraph CLUSTER["Kubernetes cluster"]
-      argo(["Argo CD"])
-      apps(["platform & apps"])
-      ren(["Renovate"])
-      suc(["upgrade controller"])
-    end
-  end
-
-  subgraph ADMIN["Admin machine · on demand"]
-    flash(["flash disk"])
-    ansible(["Ansible"])
-  end
-
-  repo == "GitOps pull" ==> argo
-  argo -- sync --> apps
-  ren -- "pull request" --> ci -- merge --> repo
-  suc -- upgrade --> k3s
-  flash -. "OS + first boot" .-> os
-  ansible -. "configure, install" .-> k3s
-  ansible -. "bootstrap" .-> argo
-
-  classDef admin fill:#ede9fe,stroke:#7c3aed,stroke-width:2px,color:#2e1065
-  classDef node fill:#f1f5f9,stroke:#475569,stroke-width:2px,color:#0f172a
-  classDef k8s fill:#dbe7fd,stroke:#326ce5,stroke-width:2px,color:#0b2a6b
-  classDef argo fill:#fde4d9,stroke:#ef7b4d,stroke-width:2px,color:#5a1d05
-  classDef gh fill:#dcfce7,stroke:#16a34a,stroke-width:2px,color:#052e16
-  class flash,ansible admin
-  class os,k3s node
-  class apps,ren,suc k8s
-  class argo argo
-  class repo,ci gh
-  style ADMIN fill:#faf8ff,stroke:#7c3aed,stroke-width:2px,stroke-dasharray:6 4,color:#4c1d95
-  style NODE fill:#f8fafc,stroke:#475569,stroke-width:2px,color:#1e293b
-  style CLUSTER fill:#f2f6fe,stroke:#326ce5,stroke-width:2px,color:#1e3a8a
-  style GH fill:#f3fdf6,stroke:#16a34a,stroke-width:2px,color:#14532d
-```
-
-Steps from the admin machine (dotted) build the node once and hand over to Argo CD. From then on Git is the only way in: Argo CD pulls the desired state, Renovate proposes updates, the upgrade controller keeps k3s current. Runs on a single node today; further nodes join the same way.
+Steps from the admin machine (dashed) build the node once and hand over to Argo CD. From then on Git is the only way in: Argo CD pulls the desired state, Renovate proposes updates, the upgrade controller keeps k3s current. Runs on a single node today; further nodes join the same way.
 
 ## Design decisions
 

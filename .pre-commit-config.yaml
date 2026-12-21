@@ -45,6 +45,12 @@ repos:
         files: \.(ya?ml|json)$
         # deliberately invalid test files of the check itself
         exclude: ^tools/fixtures/
+      - id: diagram
+        name: architecture diagram up to date
+        entry: python3 -I tools/diagram.py --check
+        language: system
+        pass_filenames: false
+        files: ^(tools/diagram\.py|docs/diagram/)
       - id: tools-tests
         name: tool tests
         entry: sh -c 'python3 -I tools/test_check_sops.py && python3 -I tools/test_check_manifests.py && python3 -I tools/test_analyze_write_load.py && bootstrap/raspberry-pi/test_flash_guard.sh && bootstrap/raspberry-pi/test_layout.sh'

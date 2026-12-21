@@ -33,7 +33,7 @@ As of: 2026-12-21
    - README rebuilt as the showcase entry (badges, Mermaid diagram, known limits, review guide). The dynamic version badges only render once the repo is public.
    - Open owner decisions: a license before publication; CodeRabbit (free for public repos) once work runs through pull requests.
    - Before publication: the Git history still contains details of the owner's own environment (backup tool, workstation, the former `docs/secrets.md`, now in the private repo). Squash or rewrite the history before the repo goes public (owner decision, hard to undo).
-   - README: diagram built around the target state (node with cluster in the centre, GitHub as source, admin steps pointing in), status badges for facts that can change, tech-stack badges with original logos (Shields/Simple Icons). Mermaid on GitHub cannot show real logos, so the diagram has none.
+   - README: architecture diagram is an SVG drawn by `tools/diagram.py` (light and dark, Simple Icons logos, pre-commit checks it is current), since GitHub Mermaid cannot show logos or route edges. Badges: status facts (CI, post-quantum, pinning) plus a grouped tech stack.
    - When the repo goes public: CodeQL and required status checks (implementation plan, step 4).
 2. Ad-hoc commands on a node: `tools/ansible-run ansible pi5 -b -m shell -a '<command>'`, kubectl the same way (see `ansible/README.md`).
 3. Commit and push once a package is done and checked for private data; making a repo public only with the owner's approval.
