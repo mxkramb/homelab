@@ -1,6 +1,6 @@
 # Manual route: flash without the play
 
-Same result as `flash`, by hand, for when the play cannot be used. Needs a Linux laptop and the Pi's NVMe in a USB adapter.
+Same result as `flash`, by hand, for when the play cannot be used. Needs a Linux machine and the Pi's NVMe in a USB adapter.
 
 ## 1. Render the boot files
 

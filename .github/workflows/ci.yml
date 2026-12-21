@@ -1,4 +1,4 @@
-# Checks on every push and pull request; the same tool image as on the laptop (ADR 0009),
+# Checks on every push and pull request; the same tool image as on the admin machine (ADR 0009),
 # so a green run here means the same as a green run there. No secrets, no cluster access
 # (docs/requirements.md, section 9). Actions pinned by commit SHA (ADR 0004).
 name: CI

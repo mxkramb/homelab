@@ -1,5 +1,5 @@
 # Who may decrypt. Post-quantum recipients only (age1pq1…), ADR 0003.
-# The private key lives in KeePass and offline, never in the repo.
+# The private key is never in the repo.
 creation_rules:
   # Ansible vars: every value encrypted
   - path_regex: (^|/)ansible/.*\.sops\.ya?ml$

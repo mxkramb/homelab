@@ -54,12 +54,12 @@ Moving the second SSD between machines, as in the earlier draft, is no longer ne
 
 | Stage | Tool | Runs on | Result |
 |---|---|---|---|
-| 0 Flash | Ansible play | laptop, NVMe in a USB adapter | disk checked (ID, not the system disk, not mounted, size), pinned image verified by SHA256 and written, partitions created, `user-data` and `config.txt` placed |
+| 0 Flash | Ansible play | admin machine, NVMe in a USB adapter | disk checked (ID, not the system disk, not mounted, size), pinned image verified by SHA256 and written, partitions created, `user-data` and `config.txt` placed |
 | 1 First boot | cloud-init | node | hostname, user, two SSH keys, no password login |
-| 2 Node | Ansible | laptop against the node | packages, mounts, hardening, k3s as server or agent; on the first server only, a one-time install of Argo CD, the age key and the root app |
+| 2 Node | Ansible | admin machine against the node | packages, mounts, hardening, k3s as server or agent; on the first server only, a one-time install of Argo CD, the age key and the root app |
 | 3 Cluster | Argo CD | cluster | everything else from Git, in sync waves: CRDs → operators → platform → apps |
 
-The only manual step outside the code: provide the age key from KeePass.
+The only manual step outside the code: provide the age key from its offline backup.
 
 **N16 settings** per the vendor wiki ([EP-0180, oldid=15904](https://wiki.52pi.com/index.php?title=EP-0180&oldid=15904)): `dtparam=pciex1` in `config.txt`, EEPROM `BOOT_ORDER=0xf416`, PCIe Gen 2 (default). Whether the Pi 5 boots straight from the NVMe behind the board is proven by the boot test in the acceptance test. If not: boot partition on microSD, `/` on the NVMe; the card is only read at boot.
 
@@ -160,7 +160,7 @@ The reasoning for the 3 days, with sources, is in ADR 0004.
 
 - Velero backs up volumes (Kopia) to S3, CloudNativePG backs up databases (Barman Cloud plugin) with point-in-time recovery.
 - The cluster itself is not backed up: it is rebuilt from Git.
-- Outside the cluster: the age key in KeePass and offline.
+- Outside the cluster: the age key, backed up offline.
 - Goal and showcase: new disk, stages 0–3, data restored from backup. The time is measured and documented in the README. Restores are rehearsed regularly.
 - Honestly: the NAS is in the same house. An off-site copy is still missing and costs money; the owner decides.
 
@@ -231,7 +231,7 @@ Principle: test up front what is cheap to test, everything else directly on the 
 | Stage | What is checked | Where | Duration (estimate) |
 |---|---|---|---|
 | Static | lint (ansible-lint, yamllint), render manifests and validate against schemas (kubeconform), gitleaks, SOPS file check | CI on every push | 1–2 min |
-| Flashing | the flash play writes to an image file instead of a disk; a test checks partitions, `config.txt`, `user-data` | laptop or CI | 1–2 min |
+| Flashing | the flash play writes to an image file instead of a disk; a test checks partitions, `config.txt`, `user-data` | admin machine or CI | 1–2 min |
 | Cluster | k3s in containers (k3d), Argo CD bootstrap, all apps "Synced/Healthy", login flow with a local test user | CI on GitHub arm64 runners | about 15 min, only if easy to build |
 | Hardware | everything from OS and SSH up on the Pi 5 | Pi 5 | at every larger step |
 
@@ -242,7 +242,7 @@ Deliberately left out: a VM for stages 1–2 (more effort than a run on the Pi) 
 - A reset play removes k3s and everything above it (the k3s-ansible collection ships one). The normal run then rebuilds the cluster up to Argo CD and the apps. This replaces a full run from stage 2 without flashing.
 - Only stages 0 and 1 (flashing, cloud-init) need the disk moved.
 
-**Checking and debugging from the coding session:** the Pi runs headless. Once SSH is up, the agent checks and debugs on its own via SSH, Ansible and kubectl from the laptop: services, logs, kernel log, cluster state, Argo CD, login. This uses a dedicated SSH key and an SSH config entry `pi5`. A verify play (`ansible/verify.yml`) bundles the checks so every run is checked the same way.
+**Checking and debugging from the coding session:** the Pi runs headless. Once SSH is up, the agent checks and debugs on its own via SSH, Ansible and kubectl from the admin machine: services, logs, kernel log, cluster state, Argo CD, login. This uses a dedicated SSH key and an SSH config entry `pi5`. A verify play (`ansible/verify.yml`) bundles the checks so every run is checked the same way.
 
 Limit: if the Pi does not boot far enough for SSH, the agent sees nothing. Then only a monitor or the Pi 5 UART debug port with a debug probe helps. Both are connected only when needed.
 

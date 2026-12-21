@@ -13,25 +13,27 @@ As of: 2026-12-21
 - Step 2 (node base) done 2026-12-20: `ansible/site.yml` with five roles, `ansible/verify.yml` (15 checks, all green), second run 0 changes. Ansible runs via `tools/ansible-run`, which resolves `pi5.local` on the host. EEPROM updated to the 2026-12-02 release with `BOOT_ORDER=0xf416` (one reboot). Acceptance test (2 h): passed: 75.6 GB written and 75.2 GB verified by checksum under full CPU load, SoC at most 69.7 °C, NVMe at most 45 °C (warning threshold 80 °C), no throttling, no under-voltage, no SMART or kernel errors.
 - Step 3 (k3s) done 2026-12-20: k3s v1.37.4+k3s1 via the collection k3s-io/k3s-ansible 1.3.0 (pinned by commit in `tools/container/requirements.yml`), imported at the end of `ansible/site.yml`. Traefik off, pod logs capped, Secrets encrypted at rest, kubeconfig only on the node. `verify.yml` 23 of 23. `ansible/reset.yml -e reset_confirm=pi5` and a rebuild take about 2 minutes with an identical state. A repeat run reports 1 change (the collection always runs the install script; k3s is not restarted). Notes for step 5 (local-path second path, bundled Gateway API CRDs) are in the implementation plan, step 3.
 - Step 4 (GitOps) deployed 2026-12-20: `ansible/argocd.yml` (imported by `site.yml`) installs Argo CD 3.6 with KSOPS once, stores the age key (`argocd/sops-age`, owner decision: same key in the cluster) and the repository credentials, applies the root app. Apps `root`, `argocd`, `private` Synced/Healthy; a pushed change reached the cluster in about 3 minutes without any manual step. `verify.yml` has 29 checks, all green. CI and Renovate config added 2026-12-21 (implementation plan, step 4). First CI run: the flash test failed on an empty cache (`/cache/images` missing), fixed in `flash.yml`.
-- Signature keys, 2026-12-20: ADR 0010 moved SSH and deploy keys to ECDSA P-384 after the BSI note of 2026-12-18; ADR 0011 superseded it the same day and went back to Ed25519 (threat comparison and triggers to move on in the ADR). Kept: SSH key exchange ML-KEM-768 hybrid only, AES-GCM, `authorized_keys` managed by Ansible. Key material overview and loss/leak scenarios: `docs/secrets.md`. The P-384 keys are deleted at GitHub and in KeePass (owner, 2026-12-20).
+- Signature keys, 2026-12-20: ADR 0010 moved SSH and deploy keys to ECDSA P-384 after the BSI note of 2026-12-18; ADR 0011 superseded it the same day and went back to Ed25519 (threat comparison and triggers to move on in the ADR). Kept: SSH key exchange ML-KEM-768 hybrid only, AES-GCM, `authorized_keys` managed by Ansible. Key material overview and loss/leak scenarios: `docs/secrets.md` in the private repo. The P-384 keys are deleted (owner, 2026-12-20).
 - The detailed history up to 2026-12-20 and everything private live in the private repo `../homelab-private` (`docs/handoff/`).
 
 ## Important for the next session
 
 - Rules: `CLAUDE.md`. Publicly, only state that private workloads exist, not which ones.
-- Tools only in the container: `tools/wz <command>` (ADR 0009). Nothing is installed on the laptop. `tools/wz` works in the Git repo of the current folder, so also in `../homelab-private`; there this repo is mounted at `/toolkit`, the key read-only at `/secrets`.
-- age key: `.secrets/age-key.txt` (git-ignored, copy in KeePass). Never print it.
+- Tools only in the container: `tools/wz <command>` (ADR 0009). Nothing is installed on the admin machine. `tools/wz` works in the Git repo of the current folder, so also in `../homelab-private`; there this repo is mounted at `/toolkit`, the key read-only at `/secrets`.
+- age key: `.secrets/age-key.txt` (git-ignored, offline backup). Never print it.
 - gitleaks does not know post-quantum age keys; custom rule in `.gitleaks.toml`.
 - `tools/wz` mounts `../homelab-private` read-only at `/private` (inventory) and takes extra docker options from `WZ_DOCKER_ARGS` (used for `--device` when flashing).
 - Once OS and SSH run on the Pi 5, the agent may check and debug there on its own. The Pi 4 stays read-only.
 
 ## Next step
 
-1. Check that CI is green on GitHub (no `gh` on the laptop; the owner checks or the agent uses the browser on request). Then step 5 (platform).
+1. Check that CI is green on GitHub (no `gh` on the admin machine; the owner checks or the agent uses the browser on request). Then step 5 (platform).
    - Renovate is self-hosted (ADR 0012, owner decision 2026-12-21): CronJob in step 5 with an own GitHub App; the hosted Mend app is not used. Merge policy: patches, minors and vulnerability fixes merge themselves after CI, majors, Argo CD minors and k3s minors as pull requests.
    - Recovery of a broken Argo CD: `docs/runbooks/argocd-recovery.md`, `ansible/argocd.yml -e argocd_reinstall=true` (tested on the running cluster).
    - README rebuilt as the showcase entry (badges, Mermaid diagram, known limits, review guide). The dynamic version badges only render once the repo is public.
    - Open owner decisions: a license before publication; CodeRabbit (free for public repos) once work runs through pull requests.
+   - Before publication: the Git history still contains details of the owner's own environment (backup tool, workstation, the former `docs/secrets.md`, now in the private repo). Squash or rewrite the history before the repo goes public (owner decision, hard to undo).
+   - README diagram: two variants shown to the owner 2026-12-21 (by location, by stage); the README carries the stage variant until the owner picks.
    - When the repo goes public: CodeQL and required status checks (implementation plan, step 4).
 2. Ad-hoc commands on a node: `tools/ansible-run ansible pi5 -b -m shell -a '<command>'`, kubectl the same way (see `ansible/README.md`).
 3. Commit and push once a package is done and checked for private data; making a repo public only with the owner's approval.

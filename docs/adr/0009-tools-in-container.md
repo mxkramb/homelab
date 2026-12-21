@@ -5,7 +5,7 @@
 
 ## Context
 
-Work happens on a laptop where nothing should be installed. The tools should be identical for everyone who uses the repo, including CI.
+Nothing should be installed on the admin machine. The tools should be identical for everyone who uses the repo, including CI.
 
 ## Options
 

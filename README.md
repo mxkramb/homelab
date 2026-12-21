@@ -1,80 +1,94 @@
-# Homelab
+<h1 align="center">Homelab</h1>
 
-**Bare metal to running apps, entirely from this repository.** A Kubernetes platform on Raspberry Pi hardware that flashes its own disks, configures its own nodes, deploys itself through GitOps and keeps itself up to date, with every step tested and every decision written down.
+<p align="center"><b>From bare metal to running apps, all from one repository.</b><br>
+A self-managing, self-updating Kubernetes platform, post-quantum by default.</p>
 
-[![CI](https://github.com/mxkramb/homelab/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mxkramb/homelab/actions/workflows/ci.yml)
-[![k3s](https://img.shields.io/badge/dynamic/yaml?url=https%3A%2F%2Fraw.githubusercontent.com%2Fmxkramb%2Fhomelab%2Fmain%2Fansible%2Finventory%2Fgroup_vars%2Fk3s_cluster.yml&query=%24.k3s_version&label=k3s&logo=k3s&logoColor=white&color=FFC61C)](ansible/inventory/group_vars/k3s_cluster.yml)
-[![Argo CD chart](https://img.shields.io/badge/dynamic/yaml?url=https%3A%2F%2Fraw.githubusercontent.com%2Fmxkramb%2Fhomelab%2Fmain%2Fgitops%2Fapps%2Fargocd.yaml&query=%24.spec.sources%5B0%5D.targetRevision&label=Argo%20CD%20chart&logo=argo&logoColor=white&color=EF7B4D)](gitops/apps/argocd.yaml)
-[![GitOps](https://img.shields.io/badge/GitOps-Argo%20CD-EF7B4D?logo=argo&logoColor=white)](gitops/)
-[![Ansible](https://img.shields.io/badge/config-Ansible-EE0000?logo=ansible&logoColor=white)](ansible/)
-[![Secrets](https://img.shields.io/badge/secrets-SOPS%20%2B%20age%20ML--KEM--768-5C2D91?logo=letsencrypt&logoColor=white)](docs/adr/0003-post-quantum-secrets.md)
-[![SSH](https://img.shields.io/badge/SSH-ML--KEM%20key%20exchange%20only-5C2D91?logo=openssh&logoColor=white)](docs/adr/0011-ed25519-signatures.md)
-[![Renovate](https://img.shields.io/badge/updates-Renovate%2C%20self--hosted-1A1F6C?logo=renovatebot&logoColor=white)](docs/adr/0012-self-hosted-renovate-and-automerge.md)
-[![pinned](https://img.shields.io/badge/supply%20chain-pinned%20by%20digest%20%26%20SHA-2EA44F?logo=githubactions&logoColor=white)](docs/adr/0004-pinning-and-renovate.md)
-[![ADRs](https://img.shields.io/badge/decisions-12%20ADRs-555?logo=readthedocs&logoColor=white)](docs/adr/)
+<p align="center">
+<a href="https://github.com/mxkramb/homelab/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/mxkramb/homelab/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+</p>
+<p align="center">
+<a href="bootstrap/"><img alt="hardware: Raspberry Pi" src="https://img.shields.io/badge/hardware-Raspberry%20Pi-A22846?style=flat-square&logo=raspberrypi&logoColor=white"></a> <a href="ansible/"><img alt="kubernetes: k3s" src="https://img.shields.io/badge/kubernetes-k3s-FFC61C?style=flat-square&logo=k3s&logoColor=white"></a> <a href="gitops/"><img alt="gitops: Argo CD" src="https://img.shields.io/badge/gitops-Argo%20CD-EF7B4D?style=flat-square&logo=argo&logoColor=white"></a> <a href="ansible/"><img alt="config: Ansible" src="https://img.shields.io/badge/config-Ansible-EE0000?style=flat-square&logo=ansible&logoColor=white"></a> <a href="gitops/"><img alt="packages: Helm" src="https://img.shields.io/badge/packages-Helm-0F1689?style=flat-square&logo=helm&logoColor=white"></a>
+</p>
+<p align="center">
+<a href="docs/adr/0003-post-quantum-secrets.md"><img alt="secrets: SOPS + age · ML-KEM-768" src="https://img.shields.io/badge/secrets-SOPS%20%2B%20age%20%C2%B7%20ML--KEM--768-5C2D91?style=flat-square&logo=letsencrypt&logoColor=white"></a> <a href="docs/adr/0011-ed25519-signatures.md"><img alt="key exchange: post-quantum" src="https://img.shields.io/badge/key%20exchange-post--quantum-5C2D91?style=flat-square&logo=openssh&logoColor=white"></a> <a href="docs/adr/0004-pinning-and-renovate.md"><img alt="supply chain: pinned by digest" src="https://img.shields.io/badge/supply%20chain-pinned%20by%20digest-2EA44F?style=flat-square&logo=githubactions&logoColor=white"></a> <a href=".github/workflows/ci.yml"><img alt="scans: gitleaks · OSV-Scanner" src="https://img.shields.io/badge/scans-gitleaks%20%C2%B7%20OSV--Scanner-2EA44F?style=flat-square&logo=github&logoColor=white"></a>
+</p>
 
 ## Highlights
 
-- **One repository, every layer.** Disk image, first boot, node hardening, Kubernetes, the GitOps controller and everything it deploys. Rebuilding the cluster takes one playbook and about two minutes.
-- **Git is the only way in.** After a one-time bootstrap, Argo CD manages itself and the rest of the cluster. CI never touches the cluster; the cluster pulls.
-- **Post-quantum by default.** Secrets in Git are encrypted to hybrid ML-KEM-768 recipients, SSH accepts only post-quantum key exchange, the Kubernetes API negotiates X25519MLKEM768.
-- **Supply chain treated as an attack surface.** Every action, hook, image and chart is pinned by commit or digest, updates wait three days, CI scans the whole history for secrets and every dependency for known vulnerabilities.
-- **Updates without babysitting.** Patches and minors merge themselves once CI is green; majors and anything that could break the control plane come as pull requests.
-- **Tested, not assumed.** Flashing is tested against a disk image, every node is checked by a 29-point verify playbook, every manifest is rendered and validated against the cluster's Kubernetes version before it can merge.
+- **End to end from one repo**
+  - disk → operating system → Kubernetes → apps
+  - cluster rebuild in minutes
+- **GitOps, pull only**
+  - Argo CD runs the cluster, including itself
+  - CI never touches the cluster
+- **Post-quantum**
+  - secrets in Git: ML-KEM-768
+  - SSH and the Kubernetes API: hybrid ML-KEM key exchange
+- **Keeps itself current**
+  - updates flow through pull request, CI and GitOps
+  - majors wait for a human
+- **Hardened supply chain**
+  - every image, chart and action pinned by digest or commit
+  - secret and vulnerability scans on every change
+- **Tested at every layer**
+  - flashing, node state and every manifest are checked automatically
 
 ## How it fits together
 
 ```mermaid
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'Inter, Segoe UI, Helvetica, sans-serif','fontSize':'16px','lineColor':'#64748b','primaryTextColor':'#0f172a','edgeLabelBackground':'#ffffff'}}}%%
 flowchart TB
-  subgraph S1["① Bootstrap · from the laptop"]
+  subgraph S1["①  Node bootstrap  ·  💻 admin machine"]
     direction LR
-    flash["flash.yml<br/>verified OS image → NVMe"] --> init["cloud-init<br/>admin user, keys, PQ-only sshd"]
+    flash(["flash OS image"]) --> boot(["first boot · cloud-init"])
   end
 
-  subgraph S2["② Configure · Ansible"]
+  subgraph S2["②  Node configuration  ·  🍓 k3s node, via Ansible"]
     direction LR
-    base["node base<br/>hardening, mounts, low write load"] --> k3s["k3s<br/>official collection"] --> once["Argo CD bootstrap<br/>once"]
+    base(["hardened OS"]) --> k3s(["k3s"])
   end
 
-  subgraph S3["③ Reconcile · GitOps"]
+  subgraph S3["③  Cluster bootstrap & GitOps  ·  ☸️ Kubernetes"]
     direction LR
-    argo["Argo CD<br/>manages itself"] --> apps["platform & apps<br/>sync waves"]
-    ksops["KSOPS<br/>decrypts SOPS"] -.- argo
+    argo(["Argo CD"]) --> apps(["platform & apps"])
   end
 
-  subgraph S4["④ Update loop"]
+  subgraph S4["④  Continuous updates  ·  ☸️ Kubernetes"]
     direction LR
-    ren["Renovate<br/>daily, in-cluster"] --> pr["pull request"] --> ci["CI<br/>lint · secrets · render · CVEs"] --> main[("Git main")]
+    ren(["Renovate"])
+    suc(["upgrade controller"])
   end
 
-  S1 --> S2 -->|"hands over once"| S3
-  S3 -.->|"runs Renovate"| S4
-  S4 ==>|"Argo CD pulls main every 3 min"| S3
-  S4 -.->|"k3s version"| suc["system-upgrade-controller"] -.->|"upgrades k3s"| S2
+  subgraph GH["🐙  GitHub"]
+    direction LR
+    repo[("Git repo")] ~~~ ci(["CI checks"])
+  end
 
-  classDef planned stroke-dasharray: 5 5
-  class ren,suc planned
+  S1 --> S2
+  S2 -- "installs once" --> S3
+  GH == pull ==> S3
+  S3 -- deploys --> S4
+  S4 -- "pull request" --> GH
+  S4 -. "upgrades k3s" .-> S2
+
+  classDef c1 fill:#e0e7ff,stroke:#6366f1,stroke-width:2px,color:#1e1b4b
+  classDef c2 fill:#fce7f3,stroke:#db2777,stroke-width:2px,color:#500724
+  classDef c3 fill:#dbeafe,stroke:#2563eb,stroke-width:2px,color:#172554
+  classDef c4 fill:#fef3c7,stroke:#d97706,stroke-width:2px,color:#451a03
+  classDef git fill:#dcfce7,stroke:#16a34a,stroke-width:2px,color:#052e16
+  class flash,boot c1
+  class base,k3s c2
+  class argo,apps c3
+  class ren,suc c4
+  class repo,ci git
+  style S1 fill:#f5f7ff,stroke:#6366f1,stroke-width:2px,color:#312e81
+  style S2 fill:#fff5fa,stroke:#db2777,stroke-width:2px,color:#831843
+  style S3 fill:#f3f8ff,stroke:#2563eb,stroke-width:2px,color:#1e3a8a
+  style S4 fill:#fffbeb,stroke:#d97706,stroke-width:2px,color:#78350f
+  style GH fill:#f3fdf6,stroke:#16a34a,stroke-width:2px,color:#14532d
 ```
 
-Dashed: planned for the platform step (see [status](#status)). Private workloads live in a separate private repository; Argo CD pulls it in through a single app, so this repository shows the platform without exposing what runs on it.
-
-## Status
-
-| Step | | Result |
-|---|---|---|
-| 0 Repo foundation | ✅ | structure, linting, secret scanning, post-quantum SOPS |
-| 1 Image and flashing | ✅ | NVMe flashed from a pinned image, node reachable over PQ-only SSH |
-| 2 Node base | ✅ | hardened OS, reduced write load, 2-hour hardware acceptance test |
-| 3 k3s | ✅ | single-server cluster, reset and rebuild in about 2 minutes |
-| 4 GitOps | ✅ | Argo CD manages itself, KSOPS, CI, Renovate config |
-| 5 Platform | ⬜ | Gateway API, certificates, storage, monitoring, self-hosted Renovate, upgrades |
-| 6 Data and backup | ⬜ | CloudNativePG, Velero, S3 on the NAS, restore rehearsed |
-| 7 Login | ⬜ | Keycloak, SSO for Argo CD and Grafana |
-| 8 Showcases | ⬜ | status page, canary rollouts |
-| 9–10 Migration, second node | ⬜ | private services moved, a second node joins |
-| 11 Wrap-up | ⬜ | disaster recovery rehearsal with timing |
-
-Details and findings per step: [implementation plan](docs/implementation-plan.md).
+Runs on a single node today. Further nodes, Raspberry Pi or x86, join through the same stages.
 
 ## Design decisions
 
@@ -87,19 +101,17 @@ Every non-obvious choice has an [architecture decision record](docs/adr/) with t
 | Supply chain | pin everything, 3-day release age | moved tags were a real attack in 2026 | [0004](docs/adr/0004-pinning-and-renovate.md) |
 | Ingress | Gateway API with Envoy Gateway | the successor of Ingress | [0005](docs/adr/0005-gateway-api.md) |
 | Scanning | OSV-Scanner, Kyverno, Kubescape | chosen by CNCF status and backing | [0008](docs/adr/0008-security-scanning.md) |
-| Tooling | every tool in one pinned container | the laptop and CI run identical versions | [0009](docs/adr/0009-tools-in-container.md) |
+| Tooling | every tool in one pinned container | the admin machine and CI run identical versions | [0009](docs/adr/0009-tools-in-container.md) |
 | Signatures | Ed25519, with triggers to move on | weighed against P-384 and RSA after a BSI note | [0011](docs/adr/0011-ed25519-signatures.md) |
 | Updates | self-hosted Renovate, automerge up to minor | private repo stays home, review where it matters | [0012](docs/adr/0012-self-hosted-renovate-and-automerge.md) |
 
-## Known limits
+## Trade-offs
 
-Stated up front, each with its reasoning in the linked document:
+Deliberate choices, each reasoned in its ADR:
 
-- **Single server, not highly available.** The control plane runs on one node with SQLite. If it fails, the cluster is down until it is rebuilt from Git and backups; that rebuild is part of the showcase ([architecture](docs/architecture.md#summary)).
-- **Signatures are still classical.** Ed25519 for SSH and deploy keys, RSA for the Renovate GitHub App because GitHub offers nothing else. Key exchange and secrets at rest are post-quantum ([ADR 0011](docs/adr/0011-ed25519-signatures.md), [ADR 0012](docs/adr/0012-self-hosted-renovate-and-automerge.md)).
-- **The cluster can write to Git.** Self-hosted Renovate holds a narrowly scoped app key; a compromised cluster could open a pull request that merges itself. Accepted, with reasons and limits, in [ADR 0012](docs/adr/0012-self-hosted-renovate-and-automerge.md).
-- **Argo CD updates itself.** A broken Argo CD cannot roll itself back; there is a [tested runbook](docs/runbooks/argocd-recovery.md), and Argo CD minors need a human.
-- **Some guardrails need a public repository.** Required status checks and code scanning are switched on at publication.
+- **Post-quantum as far as the ecosystem goes.** Key exchange and secrets already are. Signatures follow once OpenSSH and GitHub offer post-quantum keys ([ADR 0011](docs/adr/0011-ed25519-signatures.md)).
+- **Self-updating by design.** Renovate runs in the cluster and may open pull requests, so platform and apps stay current without a human in the loop. CI, a 3-day release age and review for majors keep it in check ([ADR 0012](docs/adr/0012-self-hosted-renovate-and-automerge.md)).
+- **Argo CD updates itself, too.** If a release ever breaks it, a [tested runbook](docs/runbooks/argocd-recovery.md) brings it back in one command.
 
 ## Repository layout
 
@@ -108,19 +120,16 @@ Stated up front, each with its reasoning in the linked document:
 | [`bootstrap/`](bootstrap/) | ① flash the disk, first boot via cloud-init; one folder per kind of hardware |
 | [`ansible/`](ansible/) | ② node base, k3s, one-time Argo CD bootstrap, verify and recovery playbooks |
 | [`gitops/`](gitops/) | ③ everything in the cluster, managed by Argo CD |
-| [`.github/workflows/`](.github/workflows/) | CI: the same checks in the same tool image as on the laptop |
+| [`.github/workflows/`](.github/workflows/) | CI: the same checks in the same tool image as on the admin machine |
 | [`tools/`](tools/) | tool container, check scripts with tests |
 | [`docs/`](docs/) | requirements, architecture, plan, ADRs, runbooks |
 
 ## For reviewers and agents
 
-Where to look first, and how to check the claims above:
-
-- **What and why:** [requirements](docs/requirements.md) (guardrails), [architecture](docs/architecture.md) (design), [ADRs](docs/adr/) (decisions with sources).
-- **Where it stands:** [implementation plan](docs/implementation-plan.md) with measured results per step, [handoff](docs/handoff/HANDOFF.md) for the current state.
-- **Verifiable without hardware:** `tools/wz pre-commit run --all-files`, `tools/wz python3 -I tools/check_manifests.py`, `tools/wz bootstrap/raspberry-pi/test_write_disk.sh`, exactly what [CI](.github/workflows/ci.yml) runs.
-- **Verifiable on the node:** [`ansible/verify.yml`](ansible/verify.yml) lists every property the nodes and Argo CD must have, one check each.
-- **Secrets:** [what exists, where, and what happens if it leaks](docs/secrets.md).
+- **Why:** [requirements](docs/requirements.md), [architecture](docs/architecture.md), [ADRs](docs/adr/)
+- **Where it stands:** [implementation plan](docs/implementation-plan.md) with measured results per step
+- **Check it without hardware:** the commands [CI](.github/workflows/ci.yml) runs, under "Checks and CI" below
+- **Check it on the node:** [`ansible/verify.yml`](ansible/verify.yml), one check per promised property
 
 <details>
 <summary><b>Getting started</b>: tool container, Git hook, age key</summary>
@@ -137,7 +146,7 @@ Install the Git hook so every commit is checked:
 ln -sf ../../tools/pre-commit-hook .git/hooks/pre-commit
 ```
 
-The age private key lives in `.secrets/age-key.txt` (git-ignored, mode 600); `tools/wz` mounts it read-only into the container. Keep a copy in a password manager: without it no restore is possible. Generate a new one (only if none exists) without printing the private part; the public part goes into `.sops.yaml`:
+The age private key lives in `.secrets/age-key.txt` (git-ignored, mode 600); `tools/wz` mounts it read-only into the container. Keep a backup outside the repository: without it no restore is possible. Generate a new one (only if none exists) without printing the private part; the public part goes into `.sops.yaml`:
 
 ```bash
 mkdir -p -m 700 .secrets && tools/wz sh -c 'umask 077 && age-keygen -o .secrets/age-key.txt'

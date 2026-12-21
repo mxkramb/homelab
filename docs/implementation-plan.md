@@ -28,7 +28,7 @@ Project rules still apply: the Pi 4 stays untouched until step 9. Never two syst
 
 - Folders by layer (layout in architecture.md section 6): `bootstrap/raspberry-pi/`, `ansible/`, `gitops/`, `docs/adr/`. README with overview and commands.
 - pre-commit: gitleaks, yamllint, ansible-lint, a check that every `*.sops.yaml` is encrypted.
-- `.sops.yaml` with the age recipient (post-quantum). The key is generated locally and backed up in KeePass; only the public recipient goes into the repo.
+- `.sops.yaml` with the age recipient (post-quantum). The key is generated locally and backed up offline; only the public recipient goes into the repo.
 - ADR template (MADR) and the first ADRs from the decisions in the requirements.
 - Done when: pre-commit runs green, a test secret can be encrypted and decrypted.
 - Create the GitHub repo and push only with approval.
@@ -64,7 +64,7 @@ Raspberry Pi OS Trixie ships cloud-init ([Raspberry Pi News](https://raspberrypi
 ### Flash play flow
 
 1. `bootstrap/raspberry-pi/flash pi5` lists all USB disks with by-id, model and size.
-2. The **owner** runs it again with the by-id of the target disk. It aborts if the path is not a by-id path, the disk is mounted, is the laptop's system disk or is not attached via USB.
+2. The **owner** runs it again with the by-id of the target disk. It aborts if the path is not a by-id path, the disk is mounted, is the admin machine's system disk or is not attached via USB.
 3. Final confirmation with model and size: the owner types the host name.
 4. In the tool container, the play checks the inputs, downloads the image (unless cached) and verifies the SHA256, then renders the boot files.
 5. `write-disk.sh` writes the image, grows partition 2 to the size from the rule above, creates partition 3 (ext4, label `scratch`) up to the end of the disk and writes the boot files.
@@ -124,14 +124,14 @@ Findings (k3s v1.37.4+k3s1, collection 1.3.0, see `ansible/README.md`):
 
 ## Step 4: GitOps
 
-- Ansible installs Argo CD, the age key (from KeePass, released by the **owner**) and the root app once. From then on Argo CD manages itself.
+- Ansible installs Argo CD, the age key (released by the **owner**) and the root app once. From then on Argo CD manages itself.
 - App of apps with sync waves: CRDs, operators, platform, apps.
 - SOPS via KSOPS in the repo-server.
 - CI on GitHub runners: render, kubeconform, ansible-lint, gitleaks, OSV-Scanner, flash test. Actions pinned by SHA, minimal permissions.
 - Renovate config with the rules from the requirements. Where it runs: changed to self-hosted in step 5 (ADR 0012).
 - Done when: a change in Git reaches the cluster without manual steps, all apps "Synced/Healthy".
 - Result (2026-12-21): apps `root`, `argocd`, `private` Synced/Healthy, a pushed change reaches the cluster within one poll (180 s) or at once with `ansible/argocd-refresh.yml`. `verify.yml` 29 of 29.
-- CI (`.github/workflows/ci.yml`): pre-commit (with zizmor for the workflow), gitleaks over the whole history, `tools/check_manifests.py` (Helm render, kubeconform against the cluster version and pinned schema commits, images by digest), OSV-Scanner, flash test. Everything in the tool image from the same Dockerfile, so laptop and CI agree; a clean clone without `.secrets` and the private repo passes.
+- CI (`.github/workflows/ci.yml`): pre-commit (with zizmor for the workflow), gitleaks over the whole history, `tools/check_manifests.py` (Helm render, kubeconform against the cluster version and pinned schema commits, images by digest), OSV-Scanner, flash test. Everything in the tool image from the same Dockerfile, so the admin machine and CI agree; a clean clone without `.secrets` and the private repo passes.
 - Renovate: config checked with `renovate-config-validator` and a local extract run; it finds 50 pins in 9 managers. Merge policy and the decision to self-host it in ADR 0012; recovery of a broken Argo CD in `docs/runbooks/argocd-recovery.md` (step 3 tested on the running cluster).
 - Deferred until the repo is public: CodeQL / code scanning (needs GitHub Advanced Security on private repos) and required status checks via branch protection or rulesets. Until then CI minutes count against the free quota for private repos.
 

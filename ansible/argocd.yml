@@ -35,7 +35,7 @@
       changed_when: false
 
     # The age key decrypts every SOPS file in the cluster. It comes from .secrets/age-key.txt
-    # (copy in KeePass), released by the owner, and is never in Git.
+    # released by the owner, and is never in Git.
     - name: Store the age key for KSOPS
       when: "'secret/sops-age' not in argocd_secrets.stdout_lines"
       ansible.builtin.command:

@@ -1,5 +1,5 @@
 # Secrets and local environment
-# Local age key (ADR 0003); backup in KeePass
+# Local age key (ADR 0003), never in Git
 .secrets/
 .env
 .env.*

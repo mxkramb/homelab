@@ -4,7 +4,7 @@ Stages 0 and 1: flash the disk and first boot via cloud-init. One folder per kin
 
 ## raspberry-pi/
 
-Raspberry Pi 4 and 5. The NVMe sits in a USB adapter on the laptop.
+Raspberry Pi 4 and 5. The NVMe sits in a USB adapter on the admin machine.
 
 ```bash
 bootstrap/raspberry-pi/flash pi5                               # list USB disks

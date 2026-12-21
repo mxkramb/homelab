@@ -1,4 +1,4 @@
-# Stage 0: flash a Raspberry Pi disk from the laptop. Runs in the tool container.
+# Stage 0: flash a Raspberry Pi disk from the admin machine. Runs in the tool container.
 # Normally started by bootstrap/raspberry-pi/flash, which picks and checks the USB disk.
 #   ansible-playbook bootstrap/raspberry-pi/flash.yml -i ansible/inventory \
 #     -i /private/ansible/inventory -l pi5 -e flash_target=/dev/target

@@ -24,7 +24,7 @@ As of: 2026-12-19. Collects everything that has to be settled before the build. 
 
 | Stage | Tool | Task |
 |---|---|---|
-| 0 Flash | Ansible, locally on the laptop | check the target disk (ID, not the system disk, not mounted, size), download the pinned image and verify its SHA256, write, partition, place `user-data` and `config.txt` |
+| 0 Flash | Ansible, locally on the admin machine | check the target disk (ID, not the system disk, not mounted, size), download the pinned image and verify its SHA256, write, partition, place `user-data` and `config.txt` |
 | 1 First boot | cloud-init (Raspberry Pi OS Trixie) | hostname, user, two SSH keys, no password login. Nothing else |
 | 2 Node | Ansible | packages, disks, hardening, k3s as server or agent, on the first server a one-time install of Argo CD and the root app |
 | 3 Cluster | Argo CD | everything in the cluster from Git, Argo CD manages itself |
@@ -63,11 +63,11 @@ No Terraform/OpenTofu: there is no API through which resources are created.
 ## 7. Storage and backup
 
 - Local volumes via local-path-provisioner on the system or `scratch` partition.
-- Media from TrueNAS: the same dataset also shared via NFS (preset "Multiprotocol"), in the cluster via `csi-driver-nfs`. Laptop and phone stay on SMB.
+- Media from TrueNAS: the same dataset also shared via NFS (preset "Multiprotocol"), in the cluster via `csi-driver-nfs`. Desktop clients stay on SMB.
 - S3 on the NAS as backup target: Garage already runs there and is used (separate bucket and key per purpose). Velero for volumes, CloudNativePG for databases.
 - Possible later: a copy at a cloud provider, shared by all workloads. Criteria: low cost, high availability, client-side encryption.
 - **Disaster recovery as a goal:** new disk, run stages 0 to 3, data comes back from the backup automatically. The time to the previous state is measured and documented.
-- Backed up outside the cluster: the age key (KeePass and offline). Without it no restore is possible.
+- Backed up outside the cluster: the age key (offline backup). Without it no restore is possible.
 
 ## 8. Secrets and encryption
 
@@ -76,7 +76,7 @@ No Terraform/OpenTofu: there is no API through which resources are created.
 | What | How | Post-quantum |
 |---|---|---|
 | Secrets in the repo | SOPS v3.13 or later with age recipient `age1pq1…` (ML-KEM-768 + X25519). A check in pre-commit and CI rejects every file with a classic X25519 recipient | yes, verified on 2026-12-20 with sops 3.13.3 and age 1.4.0 |
-| age key | locally in `.secrets/age-key.txt` (git-ignored, mode 600), copy in KeePass, and in the cluster as Secret `argocd/sops-age` for KSOPS (owner decision 2026-12-20). Never in Git; gitleaks with a custom rule for PQ keys prevents that. Inventory and scenarios: `docs/secrets.md` | – (only over SSH with post-quantum key exchange to the node) |
+| age key | outside the repository with an offline backup, and in the cluster as Secret `argocd/sops-age` for KSOPS (owner decision 2026-12-20). Never in Git; gitleaks with a custom rule for PQ keys prevents that. | – (only over SSH with post-quantum key exchange to the node) |
 | SSH | key exchange `mlkem768x25519-sha256` only, host and user keys Ed25519 only, AES-GCM (ADR 0011); enforced at first boot and via Ansible. Private SSH keys never in the repo, public keys may be | key exchange yes. Signatures (Ed25519) are classic; they only protect authentication and cannot be used later to decrypt anything |
 | GitHub secrets | none. CI needs no secrets (no cluster access); Renovate runs in the cluster with its key SOPS-encrypted (ADR 0012). GitHub encrypts secrets classically, so none are stored there | – |
 | Backups | Velero (Kopia) encrypts client-side with a symmetric cipher (AES-256-GCM, considered quantum-safe), the password is in the repo via SOPS. CloudNativePG (Barman Cloud) does not encrypt client-side; its backups therefore stay on Garage in the home network | Velero yes; CNPG only in the home network, off-site only with additional encryption |
@@ -165,7 +165,7 @@ As code, and where not:
 - Scanners: OSV-Scanner in CI, Kyverno and Kubescape in the cluster. Kubescape only once the Pi 4 as worker frees up RAM.
 - Log storage: none for now. Later as a separate step.
 - Off-site backup: later, with a cost estimate.
-- Flashing: Ansible play on the laptop with confirmation of the target device, plus a guide for the manual route with Raspberry Pi Imager.
+- Flashing: Ansible play on the admin machine with confirmation of the target device, plus a guide for the manual route with Raspberry Pi Imager.
 
 ## 16. Later: x86 worker on Proxmox
 
