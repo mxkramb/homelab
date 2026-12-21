@@ -142,6 +142,7 @@ Findings (k3s v1.37.4+k3s1, collection 1.3.0, see `ansible/README.md`):
 - kube-prometheus-stack (lean), smartctl-exporter, alerts to Telegram. The **owner** creates the Telegram bot.
 - Disk fill level per partition (system and `scratch`, from node-exporter): Grafana panel with trend, alerts at 80 % and 90 % and on "full within 7 days" (`predict_linear`). This shows whether the 50 % / 64–384 GiB rule fits; if not, the cache partition is shrunk in favour of the system (scratch only holds disposable data, so it can be recreated smaller and partition 2 grown online).
 - kured, system-upgrade-controller.
+  - Result (2026-12-21): `gitops/platform/system-upgrade/` (upstream release manifests, Plans for servers and agents, 03:30 to 04:30) and `gitops/platform/kured/` (04:30 to 06:00, blocked while an upgrade job runs). Renovate moves the k3s version in Ansible, Plans and images in one pull request; `tools/check_manifests.py` fails if they differ.
 - Renovate as a daily CronJob for both repos (ADR 0012). The **owner** creates the GitHub App (guide included); its key is SOPS-encrypted.
   - Result (2026-12-21): `gitops/platform/renovate/`, GitHub App with the permissions of the [guide](guides/renovate-github-app.md), token exchange tested (4 cases, also in CI). First runs: both repos processed, pull requests by the app's bot start CI, the 3-day wait shows as status `renovate/stability-days`.
 - Kyverno with a policy: pinned images only.

@@ -29,7 +29,12 @@ As of: 2026-12-21
 
 ## Next step
 
-1. Step 5, Renovate done 2026-12-21: first runs in the cluster green for both repos (the private one extends `renovate.json5` of this repo). Pull requests come from `mxkramb-renovate[bot]` and start CI. PR #2 (runner `ubuntu-26.04`) merged by the owner's decision. Next in step 5: system-upgrade-controller and kured, then storage, Envoy Gateway, cert-manager, monitoring, Kyverno (implementation plan).
+1. Step 5, Renovate done 2026-12-21: first runs in the cluster green for both repos (the private one extends `renovate.json5` of this repo). Pull requests come from `mxkramb-renovate[bot]` and start CI. PRs #1 and #2 merged.
+   - Release dates (2026-12-21): the AWS mirror, GHCR and Quay report none, so their updates waited forever. Redis and Renovate are looked up on Docker Hub (same digests); Argo CD and kured images are exceptions grouped with their charts (ADR 0012). CI job "Every dependency has release dates" fails on any new case (not a required check).
+   - system-upgrade-controller and kured running 2026-12-21 (`gitops/platform/system-upgrade`, `gitops/platform/kured`). k3s upgrades 03:30 to 04:30, reboots 04:30 to 06:00, Europe/Berlin. CI checks that the k3s version agrees in Ansible, the Plans and their images. Not yet seen: a real upgrade job and a real reboot by kured; check the morning after the first night (`kubectl -n system-upgrade get plans,jobs`, `kubectl -n kured logs ds/kured`).
+   - Open owner decision: unattended-upgrades takes only Debian-Security, but the kernel comes from the Raspberry Pi archive, so kernel updates are not installed on their own and kured rarely has a reason to reboot.
+   - Node drift checked 2026-12-21 with `site.yml --check`: none left. Fixed on the way: forwarding now persisted in `/etc/sysctl.d` (Debian 13 ignores `/etc/sysctl.conf`), check-mode noise in the firmware and seed tasks.
+   - Next in step 5: storage, Envoy Gateway, cert-manager, monitoring, Kyverno (implementation plan).
 1. Check that CI is green on GitHub (no `gh` on the admin machine; the owner checks or the agent uses the browser on request). Then step 5 (platform).
    - Renovate is self-hosted (ADR 0012, owner decision 2026-12-21): CronJob in step 5 with an own GitHub App; the hosted Mend app is not used. Merge policy: patches, minors and vulnerability fixes merge themselves after CI, majors, Argo CD minors and k3s minors as pull requests.
    - Recovery of a broken Argo CD: `docs/runbooks/argocd-recovery.md`, `ansible/argocd.yml -e argocd_reinstall=true` (tested on the running cluster).
