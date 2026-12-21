@@ -16,6 +16,8 @@ As of: 2026-12-21
 - Signature keys, 2026-12-20: ADR 0010 moved SSH and deploy keys to ECDSA P-384 after the BSI note of 2026-12-18; ADR 0011 superseded it the same day and went back to Ed25519 (threat comparison and triggers to move on in the ADR). Kept: SSH key exchange ML-KEM-768 hybrid only, AES-GCM, `authorized_keys` managed by Ansible. Key material overview and loss/leak scenarios: `docs/secrets.md` in the private repo. The P-384 keys are deleted (owner, 2026-12-20).
 - The detailed history up to 2026-12-20 and everything private live in the private repo `../homelab-private` (`docs/handoff/`).
 
+- Step 5 started 2026-12-21 with Renovate: `gitops/platform/renovate/` (CronJob 03:00 Berlin, Renovate 45.43.0 pinned by digest, init container trades the GitHub App key for a one-hour token with `github-app-token.mjs`, Node from the same image; tests with `node --test`, also in CI). Checked locally: Renovate runs with a read-only root filesystem as user 12021 and finds its own image via the new `kubernetes` manager. `gitops/apps/renovate.yaml` is written but held back (untracked) until `github-app.sops.yaml` exists, so Argo CD does not fail on a missing file.
+
 ## Important for the next session
 
 - Rules: `CLAUDE.md`. Publicly, only state that private workloads exist, not which ones.
@@ -27,6 +29,7 @@ As of: 2026-12-21
 
 ## Next step
 
+1. Renovate: the owner creates the GitHub App with `docs/guides/renovate-github-app.md`, puts the key at `.secrets/renovate-app.pem` and names the App ID. The agent then writes Secret `renovate-github-app` (keys `app-id`, `private-key.pem`) SOPS-encrypted to `gitops/platform/renovate/github-app.sops.yaml` without printing it, deletes the `.pem`, commits it with `gitops/apps/renovate.yaml`, starts one job by hand (folder README) and checks the first pull requests. After that the rest of step 5 (implementation plan).
 1. Check that CI is green on GitHub (no `gh` on the admin machine; the owner checks or the agent uses the browser on request). Then step 5 (platform).
    - Renovate is self-hosted (ADR 0012, owner decision 2026-12-21): CronJob in step 5 with an own GitHub App; the hosted Mend app is not used. Merge policy: patches, minors and vulnerability fixes merge themselves after CI, majors, Argo CD minors and k3s minors as pull requests.
    - Recovery of a broken Argo CD: `docs/runbooks/argocd-recovery.md`, `ansible/argocd.yml -e argocd_reinstall=true` (tested on the running cluster).

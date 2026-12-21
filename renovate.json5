@@ -30,6 +30,10 @@
   argocd: {
     managerFilePatterns: ['/^gitops/apps/.+\\.ya?ml$/'],
   },
+  // Plain manifests under gitops/platform (images in Deployments, CronJobs, …)
+  kubernetes: {
+    managerFilePatterns: ['/^gitops/platform/.+\\.ya?ml$/'],
+  },
   customManagers: [
     {
       // A version on the line after "# renovate: datasource=… depName=…", optionally

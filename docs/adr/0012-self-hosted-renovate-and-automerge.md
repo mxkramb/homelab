@@ -27,7 +27,7 @@ How Renovate authenticates:
 ## Decision
 
 - Renovate runs as a daily CronJob in the cluster (step 5), one job for both repos, same `renovate.json5`.
-- It authenticates as an own GitHub App with minimal permissions: contents, pull requests and checks (write), issues for the dependency dashboard, no administration. The app's private key is SOPS-encrypted. GitHub only issues RSA keys for apps; this is an accepted exception to ADR 0011, the key only ever signs a short-lived token request.
+- It authenticates as an own GitHub App with minimal permissions: contents, pull requests, checks, commit statuses and workflows (write; workflows because the actions in `.github/workflows/` are pinned too), issues for the dependency dashboard, Dependabot alerts (read, for vulnerability fixes), no administration. Setup: [guide](../guides/renovate-github-app.md). The app's private key is SOPS-encrypted. GitHub only issues RSA keys for apps; this is an accepted exception to ADR 0011, the key only ever signs a short-lived token request.
 - Pull requests opened with the app's token start CI, so automerge waits for real checks.
 
 What merges itself, always after the 3-day wait of ADR 0004 and only through a pull request with all checks green (Renovate merges, not GitHub's auto-merge, which would merge at once without required checks):

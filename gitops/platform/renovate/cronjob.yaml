@@ -1,0 +1,78 @@
+# Daily Renovate run for every repository the GitHub App is installed on (ADR 0012).
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: renovate
+spec:
+  # Night, Berlin time; the 3-day wait makes the hour irrelevant
+  schedule: "0 3 * * *"
+  timeZone: Europe/Berlin
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 3600
+      ttlSecondsAfterFinished: 604800
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 12021
+            runAsGroup: 0
+            fsGroup: 0
+            seccompProfile:
+              type: RuntimeDefault
+          initContainers:
+            - name: github-app-token
+              image: ghcr.io/renovatebot/renovate:45.43.0@sha256:193f50d288815210859671372886505249b509f1ad4f6ea1c8dec9e432327dc6
+              command: ["node", "/config/github-app-token.mjs"]
+              securityContext: &restricted
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests: {cpu: 10m, memory: 64Mi}
+                limits: {memory: 128Mi}
+              volumeMounts:
+                - {name: config, mountPath: /config, readOnly: true}
+                - {name: github-app, mountPath: /app, readOnly: true}
+                - {name: token, mountPath: /token}
+          containers:
+            - name: renovate
+              image: ghcr.io/renovatebot/renovate:45.43.0@sha256:193f50d288815210859671372886505249b509f1ad4f6ea1c8dec9e432327dc6
+              env:
+                - {name: RENOVATE_CONFIG_FILE, value: /config/config.js}
+                - {name: LOG_LEVEL, value: info}
+                - {name: TMPDIR, value: /tmp}
+              securityContext: *restricted
+              resources:
+                requests: {cpu: 250m, memory: 512Mi}
+                limits: {memory: 2Gi}
+              volumeMounts:
+                - {name: config, mountPath: /config, readOnly: true}
+                - {name: token, mountPath: /token, readOnly: true}
+                - {name: cache, mountPath: /cache}
+                - {name: tmp, mountPath: /tmp}
+          volumes:
+            - name: config
+              configMap:
+                name: renovate
+            - name: github-app
+              secret:
+                secretName: renovate-github-app
+                defaultMode: 0400
+            - name: token
+              emptyDir:
+                medium: Memory
+                sizeLimit: 1Mi
+            - name: cache
+              emptyDir:
+                sizeLimit: 2Gi
+            - name: tmp
+              emptyDir:
+                sizeLimit: 2Gi

@@ -1,0 +1,12 @@
+# Renovate as a CronJob (ADR 0012). The GitHub App key is SOPS-encrypted and decrypted
+# by KSOPS in the repo-server; an init container trades it for a one-hour token.
+namespace: renovate
+resources:
+  - cronjob.yaml
+configMapGenerator:
+  - name: renovate
+    files:
+      - config.js
+      - github-app-token.mjs
+generators:
+  - secret-generator.yaml

@@ -56,6 +56,23 @@ jobs:
       - name: OSV-Scanner on dependencies
         run: tools/wz osv-scanner scan source -r .
 
+  renovate-token:
+    name: Renovate token script tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      # With Node from the same pinned Renovate image the CronJob runs, read-only, as its user
+      - name: node --test in the Renovate image
+        run: |
+          image=$(grep -m1 -oE 'ghcr.io/renovatebot/renovate:[^[:space:]]+' gitops/platform/renovate/cronjob.yaml)
+          docker run --rm --read-only --tmpfs /tmp --user 12021:0 --network none \
+            -v "$PWD/gitops/platform/renovate:/t:ro" -w /t --entrypoint node "$image" \
+            --test github-app-token.test.mjs
+
   flash:
     name: Flash test against an image file
     runs-on: ubuntu-24.04
