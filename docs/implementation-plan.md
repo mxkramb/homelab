@@ -143,6 +143,7 @@ Findings (k3s v1.37.4+k3s1, collection 1.3.0, see `ansible/README.md`):
 - Disk fill level per partition (system and `scratch`, from node-exporter): Grafana panel with trend, alerts at 80 % and 90 % and on "full within 7 days" (`predict_linear`). This shows whether the 50 % / 64–384 GiB rule fits; if not, the cache partition is shrunk in favour of the system (scratch only holds disposable data, so it can be recreated smaller and partition 2 grown online).
 - kured, system-upgrade-controller.
 - Renovate as a daily CronJob for both repos (ADR 0012). The **owner** creates the GitHub App (guide included); its key is SOPS-encrypted.
+  - Result (2026-12-21): `gitops/platform/renovate/`, GitHub App with the permissions of the [guide](guides/renovate-github-app.md), token exchange tested (4 cases, also in CI). First runs: both repos processed, pull requests by the app's bot start CI, the 3-day wait shows as status `renovate/stability-days`.
 - Kyverno with a policy: pinned images only.
 
 ## Step 6: Data and backup

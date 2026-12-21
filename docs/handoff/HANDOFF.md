@@ -29,7 +29,7 @@ As of: 2026-12-21
 
 ## Next step
 
-1. Renovate: GitHub App created by the owner 2026-12-21, key and App ID SOPS-encrypted in `gitops/platform/renovate/github-app.sops.yaml` (round trip checked, plaintext `.pem` deleted), Argo CD app `renovate` added. Check the first run and its pull requests, then the rest of step 5 (implementation plan).
+1. Step 5, Renovate done 2026-12-21: first runs in the cluster green for both repos (the private one extends `renovate.json5` of this repo). Pull requests come from `mxkramb-renovate[bot]` and start CI. Open: PR #2 (runner `ubuntu-26.04`, major, waits for the owner). Next in step 5: system-upgrade-controller and kured, then storage, Envoy Gateway, cert-manager, monitoring, Kyverno (implementation plan).
 1. Check that CI is green on GitHub (no `gh` on the admin machine; the owner checks or the agent uses the browser on request). Then step 5 (platform).
    - Renovate is self-hosted (ADR 0012, owner decision 2026-12-21): CronJob in step 5 with an own GitHub App; the hosted Mend app is not used. Merge policy: patches, minors and vulnerability fixes merge themselves after CI, majors, Argo CD minors and k3s minors as pull requests.
    - Recovery of a broken Argo CD: `docs/runbooks/argocd-recovery.md`, `ansible/argocd.yml -e argocd_reinstall=true` (tested on the running cluster).
