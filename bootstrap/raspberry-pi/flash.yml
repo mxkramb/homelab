@@ -22,6 +22,12 @@
           - system_partition.percent | int > 0
         fail_msg: one host per run, flash_target set, ssh_authorized_keys in the inventory, all Ed25519 (sshd accepts no other)
 
+    - name: Create the image cache (empty on a fresh machine or CI runner)
+      ansible.builtin.file:
+        path: "{{ image_dir }}"
+        state: directory
+        mode: "0755"
+
     - name: Download the image and verify its SHA256
       ansible.builtin.get_url:
         url: "{{ rpi_image.url }}"
