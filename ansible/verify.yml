@@ -63,6 +63,10 @@
         [ -n "$(kubectl get pods -A --no-headers)" ] && ! kubectl get pods -A --no-headers | grep -v -E ' (Running|Completed) '
       no Traefik: >-
         ! kubectl get pods -A --no-headers | grep -q traefik
+      # k3s bundles the standard channel; Envoy Gateway installs the experimental one
+      Gateway API CRDs from Envoy Gateway, not from k3s: >-
+        ! kubectl -n kube-system get helmchart gateway-api-crd 2>/dev/null &&
+        [ "$(kubectl get crd gateways.gateway.networking.k8s.io -o jsonpath='{.metadata.annotations.gateway\.networking\.k8s\.io/channel}')" = experimental ]
       pod logs capped at 2 x 10 MiB: >-
         kubectl get --raw /api/v1/nodes/{{ inventory_hostname }}/proxy/configz | grep -q '"containerLogMaxSize":"10Mi","containerLogMaxFiles":2'
       secrets encrypted at rest: >-
@@ -98,8 +102,10 @@
       all apps synced and healthy: >-
         out=$(kubectl get applications -n argocd -o jsonpath='{range .items[*]}{.status.sync.status} {.status.health.status}{"\n"}{end}');
         [ -n "$out" ] && ! grep -v -x 'Synced Healthy' <<<"$out"
+      # Apps of the private repo (tracked by the app "private") are not listed here
       exactly the apps in gitops/apps present (file name = app name): >-
-        [ "$(kubectl get applications -n argocd -o name | sed 's|.*/||' | sort | tr '\n' ' ')" = '{{ query("fileglob", playbook_dir ~ "/../gitops/apps/*.yaml") | map("basename") | map("splitext") | map("first") | sort | join(" ") }} ' ]
+        [ "$(kubectl get applications -n argocd -o jsonpath='{range .items[*]}{.metadata.name} {.metadata.annotations.argocd\.argoproj\.io/tracking-id}{"\n"}{end}'
+        | grep -v ' private:' | cut -d' ' -f1 | sort | tr '\n' ' ')" = '{{ query("fileglob", playbook_dir ~ "/../gitops/apps/*.yaml") | map("basename") | map("splitext") | map("first") | sort | join(" ") }} ' ]
       repository credentials managed from Git: >-
         for s in repo-homelab repo-homelab-private; do
         kubectl get secret -n argocd $s -o jsonpath='{.metadata.annotations.argocd\.argoproj\.io/tracking-id}' | grep -q '^argocd:' || exit 1; done
