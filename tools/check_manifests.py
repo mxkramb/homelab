@@ -133,9 +133,16 @@ def plain_manifests():
         yield path
 
 
+def chart_args(source):
+    """Chart reference for helm: a repoURL without scheme is an OCI registry (as in Argo CD)."""
+    if "://" not in source["repo"]:
+        return [f"oci://{source['repo']}/{source['chart']}"]
+    return [source["chart"], "--repo", source["repo"]]
+
+
 def render(source, outdir):
-    cmd = ["helm", "template", source["name"], source["chart"], "--repo", source["repo"],
-           "--version", source["version"], "--namespace", source["namespace"]]
+    cmd = ["helm", "template", source["name"], *chart_args(source),
+           "--version", source["version"], "--namespace", source["namespace"], "--include-crds"]
     for v in source["values"]:
         cmd += ["--values", str(v)]
     out = subprocess.run(cmd, check=True, capture_output=True, text=True).stdout

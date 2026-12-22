@@ -1,0 +1,34 @@
+# Envoy Gateway controller and the Gateway API CRDs (ADR 0005,
+# gitops/platform/envoy-gateway/values.yaml). GatewayClass and Gateway: app "gateway".
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: envoy-gateway
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-20"
+spec:
+  project: default
+  sources:
+    # No scheme: an OCI Helm registry
+    - repoURL: docker.io/envoyproxy
+      chart: gateway-helm
+      targetRevision: v1.10.1
+      helm:
+        releaseName: envoy-gateway
+        valueFiles:
+          - $values/gitops/platform/envoy-gateway/values.yaml
+    - repoURL: git@github.com:mxkramb/homelab.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: envoy-gateway-system
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      # The Gateway API CRDs exceed the size limit of client-side apply's annotation
+      - ServerSideApply=true

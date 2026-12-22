@@ -36,6 +36,10 @@ app = {
 assert src["name"] == "argocd" and src["chart"] == "argo-cd" and src["version"] == "1.2.3"
 assert src["namespace"] == "argocd" and src["values"] == [cm.ROOT / "gitops/x/values.yaml"]
 
+assert cm.chart_args({"repo": "https://charts.example", "chart": "c"}) == ["c", "--repo", "https://charts.example"]
+assert cm.chart_args({"repo": "docker.io/envoyproxy", "chart": "gateway-helm"}) == \
+    ["oci://docker.io/envoyproxy/gateway-helm"], "no scheme: OCI registry"
+
 single = {"kind": "Application", "metadata": {"name": "a"},
           "spec": {"source": {"repoURL": "r", "path": "p", "targetRevision": "main"}}}
 assert list(cm.chart_sources(single)) == []

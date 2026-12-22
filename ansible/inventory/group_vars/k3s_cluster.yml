@@ -21,6 +21,9 @@ server_config_yaml: |
     - traefik
     # local-path-provisioner comes from GitOps with a second path (gitops/platform/local-path)
     - local-storage
+    # The Gateway API CRDs come with Envoy Gateway, in the version it is built for
+    # (gitops/platform/envoy-gateway)
+    - gateway-api-crd
   # Fewer writes: at most 2 x 10 MiB logs per container (architecture, write load)
   kubelet-arg:
     - container-log-max-size=10Mi

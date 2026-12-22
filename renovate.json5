@@ -118,6 +118,12 @@
       matchPackageNames: ['csi-driver-smb', 'registry.k8s.io/sig-storage/**'],
     },
     {
+      // Envoy Gateway: chart (with the Gateway API CRDs) and its images move together
+      // (ADR 0005). All on Docker Hub, which reports release dates.
+      groupName: 'envoy-gateway',
+      matchPackageNames: ['docker.io/envoyproxy/**'],
+    },
+    {
       // Patch, minor and digest updates merge themselves after the wait, once CI is green
       matchUpdateTypes: ['patch', 'minor', 'digest', 'pin', 'pinDigest'],
       automerge: true,

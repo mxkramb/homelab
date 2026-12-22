@@ -1,0 +1,16 @@
+# Envoy Gateway (ADR 0005): the cluster's only entry point, Gateway API objects only.
+# The chart also owns the Gateway API CRDs (experimental channel, the version this
+# controller is built for) and their safe-upgrade policy; the copy bundled with k3s is
+# disabled (ansible/inventory/group_vars/k3s_cluster.yml).
+# The Envoy proxy image stays unset: the controller pins the Envoy version it is tested
+# with, by digest (DefaultEnvoyProxyImage, docker.io/envoyproxy/envoy:distroless-…@sha256:…).
+global:
+  images:
+    envoyGateway:
+      # Controller, certgen job and the proxies' shutdown manager. Released with the
+      # chart and grouped with it (renovate.json5).
+      image: docker.io/envoyproxy/gateway:v1.10.1@sha256:2a44052a88f02ae07e693543b19f88a8b800e6487433b9ec63d3eefff05cf9fd
+    ratelimit:
+      # Unused until a rate limit is configured. The chart's default is a tag without
+      # digest; this is the controller's own default (DefaultRateLimitImage in its source).
+      image: docker.io/envoyproxy/ratelimit:a7a61514@sha256:0277b070ac7c1856d7bf430cecc413d84d7cb2023443e8560aaa12d30aba6e55
