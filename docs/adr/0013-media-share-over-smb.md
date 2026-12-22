@@ -33,6 +33,7 @@ SMB3 with `csi-driver-smb` (Kubernetes SIG Storage).
 
 - No dependency on node addresses: a new node mounts the share with the same credentials.
 - ADR 0003 holds: the password is stored only with the post-quantum age recipients. On the wire SMB3 uses no public-key step that a quantum computer could break later; login and encryption rest on the password and AES-GCM. A long random password keeps an offline attack on a captured login out of reach. Nothing sensitive goes to this share anyway.
+- The client and the NAS negotiate AES128-GCM (seen 2026-12-22). Owner decision 2026-12-22: kept, not forced to AES-256-GCM. It only protects transport inside the home network, for media; secrets at rest stay with SOPS and the post-quantum recipients.
 - SMB has no POSIX ownership per file inside the pod and no reliable file locking for databases: SQLite and other databases stay on local volumes (architecture, storage).
 - Hardlinks are not available. Not needed: incomplete downloads stay on `local-scratch` and are copied once finished.
 - The mount credentials are a Kubernetes Secret, encrypted at rest by k3s (`secrets-encryption`, step 3).
