@@ -63,7 +63,7 @@ No Terraform/OpenTofu: there is no API through which resources are created.
 ## 7. Storage and backup
 
 - Local volumes via local-path-provisioner on the system or `scratch` partition.
-- Media from TrueNAS: the same dataset also shared via NFS (preset "Multiprotocol"), in the cluster via `csi-driver-nfs`. Desktop clients stay on SMB.
+- Media from TrueNAS over SMB3, in the cluster via `csi-driver-smb` with an own user and encryption (ADR 0013). Desktop clients use the same share.
 - S3 on the NAS as backup target: Garage already runs there and is used (separate bucket and key per purpose). Velero for volumes, CloudNativePG for databases.
 - Possible later: a copy at a cloud provider, shared by all workloads. Criteria: low cost, high availability, client-side encryption.
 - **Disaster recovery as a goal:** new disk, run stages 0 to 3, data comes back from the backup automatically. The time to the previous state is measured and documented.

@@ -71,7 +71,7 @@ The only manual step outside the code: provide the age key from its offline back
 |---|---|---|
 | NVMe, system partition | OS, k3s (SQLite, images, pod logs), app configuration, databases, Prometheus TSDB | local-path-provisioner, StorageClass `local-system` |
 | NVMe, `scratch` partition | large, transient data (cache) | local-path-provisioner, StorageClass `local-scratch` |
-| TrueNAS, NFS | media files (dataset also shared via NFS, preset "Multiprotocol") | csi-driver-nfs |
+| TrueNAS, SMB3 | media files (same share as the desktop clients, own user, encrypted, ADR 0013) | csi-driver-smb |
 | TrueNAS, S3 (Garage) | backups | Velero, CloudNativePG |
 
 - A local volume stays on the node where it was created. local-path sets a nodeAffinity for that. Moving a service to another node goes through backup and restore.
@@ -100,7 +100,7 @@ Retrieved 2026-12-16 (release data) and 2026-12-19 (stars added later). CNCF sta
 | SOPS | secrets | sandbox (2023-05) | 24.1k | v3.13.3 | 0 (inside the Argo CD repo-server) |
 | Velero | volume backup | sandbox (2026-03) | 10.4k | v1.18.5 | 0.15–0.3 GB |
 | CloudNativePG | Postgres | incubating (2026-11) | 9.7k | v1.31.0 | operator ~0.1 GB, 0.2–0.5 GB per database |
-| csi-driver-nfs | NFS | Kubernetes SIG | 1.4k | v4.13.6 | ~0.05 GB |
+| csi-driver-smb | SMB | Kubernetes SIG | 0.7k | v1.20.4 ⁵ | ~0.05 GB |
 | Kyverno | policies | graduated | 8.5k | – | ~0.3 GB ⁴ |
 | Kubescape | cluster and image scanning | incubating (2025-02) | 12.1k | – | ~0.3–0.5 GB ⁴ |
 | Renovate | updates | – (Mend) | 23.5k | 45.38.0 | short daily CronJob (ADR 0012) |
@@ -112,6 +112,7 @@ Retrieved 2026-12-16 (release data) and 2026-12-19 (stars added later). CNCF sta
 ² Homelab measurement, about 200 MB for controller and repo-server after the base install ([source](https://anshulbisen.pages.dev/blog/argocd-single-node-k3s-overkill-or-right)).
 ³ Keycloak runs on the JVM (Quarkus); memory is set via heap limits and measured during the build.
 ⁴ Rough estimate without a solid source; will be measured.
+⁵ Retrieved 2026-12-22; replaces csi-driver-nfs after the decision for SMB (ADR 0013).
 
 Rejected, with reasons:
 - **ingress-nginx:** retired since March 2026 ([Kubernetes blog](https://kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/)).
@@ -183,7 +184,7 @@ Two nodes with 8 GB each, 16 GB in total. For comparison: the Docker stack uses 
 | Envoy Gateway, cert-manager | 0.3 |
 | Monitoring (Prometheus, Alertmanager, Grafana, exporters) | 1.3 |
 | Keycloak with Postgres | 1.0 |
-| CNPG operator, Velero, kured, system-upgrade-controller, csi-driver-nfs | 0.6 |
+| CNPG operator, Velero, kured, system-upgrade-controller, csi-driver-smb | 0.6 |
 | Kyverno, Kubescape | 0.7 |
 | **Platform** | **~6.6** |
 | private workloads (today's scope without legacy) | 2.5 |
