@@ -43,10 +43,10 @@ The share itself stays as it is. Check that SMB1 is off in the SMB service (`Sys
 
 ## 3. Hand over
 
-The agent prepares a SOPS-encrypted Secret in the private repository with the user name and a placeholder for the password, and names the file. Set the password yourself, so it never passes through the chat. From the private repository (the tool container has no editor, so `sops edit` does not work; the value goes in via stdin, never as an argument, and must be JSON, so use a password without `"` and `\`):
+The agent prepares a SOPS-encrypted Secret in the private repository with the user name and a placeholder for the password, and names the file. Set the password yourself, so it never passes through the chat. From the private repository (the tool container has no editor, so `sops edit` does not work; the value goes in via stdin, never as an argument, and must be JSON, so `python3` encodes it, quotes and backslashes included):
 
 ```bash
-read -rs "pw?Password: " && printf '"%s"' "$pw" | ../homelab/tools/wz sops set --value-stdin <file> '["stringData"]["password"]'; unset pw
+read -rs "pw?Password: " && printf '%s' "$pw" | python3 -Ic 'import json,sys; sys.stdout.write(json.dumps(sys.stdin.read()))' | ../homelab/tools/wz sops set --value-stdin <file> '["stringData"]["password"]'; unset pw
 ```
 
 Then tell the agent the NAS name and the share name; both are private and go to the private repository only.
