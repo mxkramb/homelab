@@ -1,0 +1,31 @@
+# csi-driver-smb: media from the NAS over SMB3 (ADR 0013, gitops/platform/csi-driver-smb/values.yaml).
+# Login and volumes live in the private repo.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: csi-driver-smb
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-10"
+spec:
+  project: default
+  sources:
+    - repoURL: https://raw.githubusercontent.com/kubernetes-csi/csi-driver-smb/master/charts
+      chart: csi-driver-smb
+      targetRevision: 1.20.4
+      helm:
+        releaseName: csi-driver-smb
+        valueFiles:
+          - $values/gitops/platform/csi-driver-smb/values.yaml
+    - repoURL: git@github.com:mxkramb/homelab.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: csi-driver-smb
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

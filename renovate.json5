@@ -51,13 +51,15 @@
     {
       // gitops/platform: what the kubernetes and kustomize managers do not see. Each on the
       // line after "# renovate: datasource=… depName=…": a release download URL, an image
-      // reference in a plain value (name:tag@digest), or a "version:" field.
+      // reference in a plain value (name:tag@digest), a "tag:" field (tag@digest, for chart
+      // values that nest images below other keys than "image"), or a "version:" field.
       customType: 'regex',
       description: 'Versions in gitops/platform marked with a renovate comment',
       managerFilePatterns: ['/^gitops/platform/.+\\.ya?ml$/'],
       matchStrings: [
         '# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\n\\s*- https://\\S+?/releases/download/(?<currentValue>[^/\\s]+)/',
         '# renovate: datasource=(?<datasource>docker) depName=(?<depName>\\S+)\\n\\s*\\w+: [^\\s:]+:(?<currentValue>[^@\\s]+)@(?<currentDigest>sha256:[a-f0-9]{64})',
+        '# renovate: datasource=(?<datasource>docker) depName=(?<depName>\\S+)\\n\\s*tag: (?<currentValue>[^@\\s]+)@(?<currentDigest>sha256:[a-f0-9]{64})',
         '# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+) versioning=(?<versioning>\\S+)\\n\\s*version: (?<currentValue>\\S+)',
       ],
     },
@@ -102,6 +104,18 @@
     {
       groupName: 'kured',
       matchPackageNames: ['kured', 'ghcr.io/kubereboot/kured'],
+    },
+    {
+      // registry.k8s.io reports no dates to Renovate. The CSI driver and its sidecars come
+      // from Kubernetes SIG Storage and are grouped with the chart below, which keeps its
+      // wait. Accepted exception, like Argo CD and kured (ADR 0012).
+      matchDepNames: ['registry.k8s.io/sig-storage/**'],
+      minimumReleaseAgeBehaviour: 'timestamp-optional',
+    },
+    {
+      // csi-driver-smb: chart and its sig-storage images move together (ADR 0013)
+      groupName: 'csi-driver-smb',
+      matchPackageNames: ['csi-driver-smb', 'registry.k8s.io/sig-storage/**'],
     },
     {
       // Patch, minor and digest updates merge themselves after the wait, once CI is green
