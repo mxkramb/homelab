@@ -14,7 +14,7 @@ The cluster may write to the dataset, so a faulty workload must not be able to d
 - **Recursive:** on if it has child datasets.
 - **Schedule:** daily. **Snapshot Lifetime:** for example 2 weeks.
 
-Also note the group that owns the media files: `Datasets` → the media dataset → `Permissions`. The new user joins it in step 1.
+Also note the group that owns the media files: `Datasets` → the media dataset → `Permissions`. If that is `root` or users are granted access one by one, create a group for it first (`Credentials` → `Groups` → `Add`, for example `media`). Existing service users can join it as an auxiliary group; keep their explicit ACL entries until the group is proven to work.
 
 ## 1. Add a user for the cluster
 
@@ -23,7 +23,7 @@ Also note the group that owns the media files: `Datasets` → the media dataset 
 - **Username:** for example `k8s-media`.
 - **Password:** random, at least 32 characters, from your password manager. Do not reuse it anywhere.
 - **SMB User:** on.
-- **Primary Group:** create a new one, or use the media group. **Auxiliary Groups:** only the media group from step 0, nothing else (no `builtin_administrators`).
+- **Create New Primary Group:** off. **Primary Group:** the media group from step 0, so files written by the cluster get that group. **Auxiliary Groups:** none (no `builtin_administrators`).
 - **Home Directory:** none (`/var/empty`). **Shell:** `nologin`. **SSH password login:** off, no authorized keys.
 
 `Save`.
@@ -35,7 +35,7 @@ The user can then reach only what grants access to the media group or to the use
 `Datasets` → the media dataset → `Permissions` → `Edit`.
 
 - If the media group already has modify rights: nothing to do.
-- Otherwise add an ACL entry for the media group (or the new user) with `Modify`, applied to child files and folders. Read-only is your call if the cluster only reads; it can be changed later.
+- Otherwise add an entry for the media group with read, write and execute, plus the same as a default entry so new files inherit it. Tick `Apply permissions recursively` and, if the dataset has child datasets, `Apply permissions to child datasets`: each child dataset has its own ACL. Read-only is your call if the cluster only reads; it can be changed later.
 
 Do not change the dataset's ACL type or preset; the existing SMB permissions stay valid.
 
@@ -43,11 +43,13 @@ The share itself stays as it is. Check that SMB1 is off in the SMB service (`Sys
 
 ## 3. Hand over
 
-The agent prepares an encrypted file in the private repository with placeholders for the NAS name, the share name, the user name and the password. Fill it in yourself, so the password never passes through the chat:
+The agent prepares a SOPS-encrypted Secret in the private repository with the user name and a placeholder for the password, and names the file. Set the password yourself, so it never passes through the chat. From the private repository (the tool container has no editor, so `sops edit` does not work; the value goes in via stdin, never as an argument, and must be JSON, so use a password without `"` and `\`):
 
 ```bash
-tools/wz sops edit <file the agent names>
+read -rs "pw?Password: " && printf '"%s"' "$pw" | ../homelab/tools/wz sops set --value-stdin <file> '["stringData"]["password"]'; unset pw
 ```
+
+Then tell the agent the NAS name and the share name; both are private and go to the private repository only.
 
 The agent then mounts the share once from the Pi 5 to check access and encryption, and sets up csi-driver-smb.
 
