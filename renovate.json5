@@ -118,6 +118,16 @@
       matchPackageNames: ['csi-driver-smb', 'registry.k8s.io/sig-storage/**'],
     },
     {
+      // cert-manager images exist only on Quay (no release dates); released with the chart
+      // from charts.jetstack.io, which keeps its wait, and grouped with it. ADR 0012.
+      matchDepNames: ['quay.io/jetstack/**'],
+      minimumReleaseAgeBehaviour: 'timestamp-optional',
+    },
+    {
+      groupName: 'cert-manager',
+      matchPackageNames: ['cert-manager', 'quay.io/jetstack/**'],
+    },
+    {
       // Envoy Gateway: chart (with the Gateway API CRDs) and its images move together
       // (ADR 0005). All on Docker Hub, which reports release dates.
       groupName: 'envoy-gateway',
