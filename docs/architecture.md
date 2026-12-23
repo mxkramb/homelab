@@ -17,7 +17,7 @@ Labels: **decided** = confirmed by the owner. **proposed** = awaiting approval.
 | Rollouts | Argo Rollouts, canary with Prometheus analysis, stateless apps only | decided | shows automatic rollback without putting data at risk |
 | Ingress | Gateway API with Envoy Gateway, no Ingress objects; k3s Traefik disabled | decided | Gateway API is the successor of Ingress (GA since v1.0, 2023-10); Envoy is graduated, Envoy Gateway speaks only Gateway API and protects UIs without their own login via OIDC |
 | Mesh | none for now, Istio ambient as a later stage | proposed | on two 8 GB nodes mostly RAM cost, little gain |
-| Certificates | cert-manager, DNS-01 | proposed | CNCF graduated, valid certificates even for internal-only names |
+| Certificates | cert-manager, DNS-01 | decided | CNCF graduated, valid certificates even for internal-only names |
 | Login | Keycloak (operator) with Google as identity provider, passkeys for offline use | decided | CNCF incubating, industry standard, everything as code except two exceptions |
 | Monitoring | kube-prometheus-stack (Prometheus, Alertmanager, Grafana), alerts to Telegram | decided | CNCF graduated, the standard; VictoriaMetrics is not a CNCF project |
 | Secrets | SOPS with age, post-quantum recipients | decided | no extra service, protects against "harvest now, decrypt later" |
@@ -121,7 +121,7 @@ Rejected, with reasons:
 - **Sealed Secrets, External Secrets Operator:** Sealed Secrets ties the key to the cluster; ESO needs a separate vault. SOPS needs no extra service.
 - **Talos:** only a community port on the Pi 5 (RP1 driver not in the mainline kernel). Possible later as a separate cluster on officially supported hardware.
 
-### Ingress and certificates (ingress decided, cert-manager proposed)
+### Ingress and certificates (decided)
 
 - Envoy Gateway implements Gateway API. The Traefik bundled with k3s is disabled so there is exactly one entry point.
 - UIs without their own login (e.g. Prometheus, Alertmanager) are protected by a `SecurityPolicy` with OIDC against Keycloak. Apps with their own OIDC (Argo CD, Grafana) talk to Keycloak directly.
@@ -168,7 +168,7 @@ The reasoning for the 3 days, with sources, is in ADR 0004.
 ### Security and supply chain
 
 - Pinning: actions by commit SHA, images by digest, charts by version. Kyverno rejects pods with unpinned images.
-- CI (proposed): render manifests and validate with kubeconform, ansible-lint, gitleaks, OSV-Scanner on dependencies and images, CodeQL for own code. Required checks and branch protection on `main`.
+- CI (in place): render manifests and validate with kubeconform, ansible-lint, gitleaks, OSV-Scanner on dependencies and images, CodeQL for own code. Required checks and branch protection on `main`.
 - In the cluster (proposed): Kubescape continuously checks configuration and images and exports metrics to Prometheus. Falco as a later stage.
 - GitHub push protection and secret scanning on top of gitleaks.
 
