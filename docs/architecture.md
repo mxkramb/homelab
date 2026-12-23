@@ -93,7 +93,7 @@ Retrieved 2026-12-16 (release data) and 2026-12-19 (stars added later). CNCF sta
 | Argo CD | GitOps | graduated (2022-12) | 24.8k | v3.6.7 | 0.4–0.7 GB ² |
 | Argo Rollouts | canary | part of Argo | 3.7k | v1.11.0 | ~0.1 GB |
 | Envoy Gateway | Gateway API | part of Envoy (graduated) | 3.2k | v1.10.1 | ~0.2 GB |
-| cert-manager | certificates | graduated (2024-09) | 14.2k | v1.20.5 | ~0.1 GB |
+| cert-manager | certificates | graduated (2024-09) | 14.2k | v1.22.0 | ~0.1 GB |
 | Keycloak | login (OIDC) | incubating (2023-04) | 38.5k | – | 0.5–0.8 GB plus Postgres ³ |
 | Prometheus | metrics | graduated (2018-08) | 68.4k | v3.17.0 | 0.4–1.0 GB |
 | Grafana | dashboards | – (Grafana Labs) | 78.6k | v13.4.0 | 0.15–0.25 GB |
