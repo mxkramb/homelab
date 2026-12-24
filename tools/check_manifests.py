@@ -79,11 +79,13 @@ def chart_sources(app):
 
 
 def images(node):
-    """All values of 'image' keys in a manifest, recursively."""
+    """All values of 'image' keys in a manifest, recursively, and image volume references."""
     if isinstance(node, dict):
         for key, value in node.items():
             if key == "image" and isinstance(value, str):
                 yield value
+            elif key == "image" and isinstance(value, dict) and isinstance(value.get("reference"), str):
+                yield value["reference"]
             else:
                 yield from images(value)
     elif isinstance(node, list):

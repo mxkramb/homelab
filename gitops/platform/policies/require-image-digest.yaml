@@ -28,12 +28,17 @@ spec:
       - apiGroups: [""]
         apiVersions: ["v1"]
         operations: ["CREATE", "UPDATE"]
-        resources: ["pods"]
+        # kubectl debug adds ephemeral containers through the subresource
+        resources: ["pods", "pods/ephemeralcontainers"]
   variables:
+    # Containers of every kind, and image volumes
     - name: unpinned
       expression: >-
-        (object.spec.containers + object.spec.?initContainers.orValue([]))
-        .map(c, c.image).filter(i, !i.matches('@sha256:[0-9a-f]{64}$'))
+        (object.spec.containers.map(c, c.image)
+        + object.spec.?initContainers.orValue([]).map(c, c.image)
+        + object.spec.?ephemeralContainers.orValue([]).map(c, c.image)
+        + object.spec.?volumes.orValue([]).filter(v, has(v.image)).map(v, v.image.?reference.orValue('')))
+        .filter(i, !i.matches('@sha256:[0-9a-f]{64}$'))
   validations:
     - expression: size(variables.unpinned) == 0
       messageExpression: >-
