@@ -34,10 +34,12 @@ spec:
             summary: "{{ $labels.mountpoint }} on {{ $labels.instance }} is {{ $value | humanizePercentage }} full"
             runbook_url: https://github.com/mxkramb/homelab/blob/main/docs/runbooks/disk-full.md
         - alert: DiskFullWithin7Days
-          # Linear trend of the last two days; the long "for" keeps a single large download
-          # on scratch from firing it
+          # Linear trend of the last two days, only with at least a day of samples (60 s
+          # interval): minutes of data after a start extrapolate image pulls. The long "for"
+          # keeps a single large download on scratch from firing it.
           expr: >-
             predict_linear(node_filesystem_avail_bytes{fstype=~"ext4|xfs|btrfs|vfat"}[2d], 7 * 86400) < 0
+            and count_over_time(node_filesystem_avail_bytes{fstype=~"ext4|xfs|btrfs|vfat"}[2d]) > 1440
           for: 6h
           labels:
             severity: warning
