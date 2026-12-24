@@ -101,7 +101,7 @@ Retrieved 2026-12-16 (release data) and 2026-12-19 (stars added later). CNCF sta
 | Velero | volume backup | sandbox (2026-03) | 10.4k | v1.18.5 | 0.15–0.3 GB |
 | CloudNativePG | Postgres | incubating (2026-11) | 9.7k | v1.31.0 | operator ~0.1 GB, 0.2–0.5 GB per database |
 | csi-driver-smb | SMB | Kubernetes SIG | 0.7k | v1.20.4 ⁵ | ~0.05 GB |
-| Kyverno | policies | graduated | 8.5k | – | ~0.3 GB ⁴ |
+| Kyverno | policies | graduated | 8.5k | v1.20.0 | ~0.11 GB measured (2026-12-24, three controllers) |
 | Kubescape | cluster and image scanning | incubating (2025-02) | 12.1k | – | ~0.3–0.5 GB ⁴ |
 | Renovate | updates | – (Mend) | 23.5k | 45.38.0 | short daily CronJob (ADR 0012) |
 | OSV-Scanner | scanning in CI | – (Google) | 11.8k | – | 0 (CI) |

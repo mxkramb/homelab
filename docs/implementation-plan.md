@@ -149,7 +149,7 @@ Findings (k3s v1.37.4+k3s1, collection 1.3.0, see `ansible/README.md`):
 - Renovate as a daily CronJob for both repos (ADR 0012). The **owner** creates the GitHub App (guide included); its key is SOPS-encrypted.
   - Result (2026-12-21): `gitops/platform/renovate/`, GitHub App with the permissions of the [guide](guides/renovate-github-app.md), token exchange tested (4 cases, also in CI). First runs: both repos processed, pull requests by the app's bot start CI, the 3-day wait shows as status `renovate/stability-days`.
 - Kyverno with a policy: pinned images only.
-  - Result (2026-12-24, in progress): Kyverno 1.20 (`gitops/apps/kyverno.yaml`) and the `ValidatingPolicy` `require-image-digest` (`gitops/platform/policies/`), denying pods with images not pinned by digest outside `kube-system`, ephemeral containers and image volumes included. Denial tested by server dry-run. Native ValidatingAdmissionPolicy needs pod-controller autogen off (Kyverno skips it otherwise and uses its fail-closed webhook); that fix still has to reach the cluster.
+  - Result (2026-12-24): Kyverno 1.20 (`gitops/apps/kyverno.yaml`, about 110 MiB) and the `ValidatingPolicy` `require-image-digest` (`gitops/platform/policies/`), denying pods with images not pinned by digest outside `kube-system`, ephemeral containers and image volumes included. Enforced as a native ValidatingAdmissionPolicy, which Kyverno only generates with pod-controller autogen off. Tested: unpinned pod and `kubectl debug` image denied, pinned admitted, background reports without failures.
 
 ## Step 6: Data and backup
 
