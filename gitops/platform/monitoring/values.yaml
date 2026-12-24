@@ -118,6 +118,9 @@ grafana:
     auth.anonymous:
       enabled: true
       org_role: Viewer
+    # Grafana downloads its "preinstalled" plugins at every start, unpinned (ADR 0004)
+    plugins:
+      preinstall_disabled: true
     analytics:
       reporting_enabled: false
       check_for_updates: false
@@ -147,6 +150,7 @@ grafana:
   resources:
     requests:
       cpu: 20m
-      memory: 96Mi
+      memory: 128Mi
+    # 256Mi was killed at start
     limits:
-      memory: 256Mi
+      memory: 512Mi
