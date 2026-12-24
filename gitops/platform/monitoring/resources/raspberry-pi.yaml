@@ -1,0 +1,28 @@
+# Raspberry Pi health from node-exporter's hwmon and thermal collectors: under-voltage (the
+# firmware's alarm, the cause of most odd Pi failures) and SoC temperature (the Pi 5 starts
+# to throttle the CPU at 80 °C). The firmware's full throttling bit field needs vcgencmd and
+# is not collected; these two cover its causes.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: raspberry-pi
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  groups:
+    - name: raspberry-pi
+      rules:
+        - alert: PiUnderVoltage
+          expr: node_hwmon_in_lcrit_alarm_volts{chip=~".*raspberrypi_hwmon"} == 1
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "{{ $labels.instance }} reports under-voltage: check the power supply"
+        - alert: PiSoCHot
+          expr: node_thermal_zone_temp{type="cpu-thermal"} > 80
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "SoC of {{ $labels.instance }} at {{ $value }} °C: the CPU is being throttled"
