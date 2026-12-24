@@ -1,0 +1,21 @@
+# Let's Encrypt issuers (gitops/platform/cert-manager-issuers); after cert-manager's CRDs
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cert-manager-issuers
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-10"
+spec:
+  project: default
+  source:
+    repoURL: git@github.com:mxkramb/homelab.git
+    targetRevision: main
+    path: gitops/platform/cert-manager-issuers
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: cert-manager
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

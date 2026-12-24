@@ -24,6 +24,9 @@ spec:
     - repoURL: git@github.com:mxkramb/homelab.git
       targetRevision: main
       path: gitops/platform/monitoring/resources
+    - repoURL: git@github.com:mxkramb/homelab.git
+      targetRevision: main
+      path: gitops/platform/monitoring/secrets
   destination:
     server: https://kubernetes.default.svc
     namespace: monitoring

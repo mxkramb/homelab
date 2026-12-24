@@ -1,0 +1,7 @@
+# Let's Encrypt issuers with DNS-01 at Cloudflare (step 5). The zone token is
+# SOPS-encrypted and decrypted by KSOPS in the repo-server. The domain and the
+# certificates live in the private repo; nothing here names them.
+resources:
+  - cluster-issuers.yaml
+generators:
+  - secret-generator.yaml

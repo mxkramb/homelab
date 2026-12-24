@@ -32,3 +32,8 @@ startupapicheck:
   image:
     repository: quay.io/jetstack/cert-manager-startupapicheck
     tag: v1.22.0@sha256:311055fc234654f6a1fa2d2ab3056e4e50c78bd5bad8874122da53ff19cb151b
+
+# The DNS-01 self-check asks a public resolver over HTTPS: the home network's DNS rewrites
+# the service names to the node, which would hide the challenge record
+dns01RecursiveNameservers: "https://1.1.1.1/dns-query"
+dns01RecursiveNameserversOnly: true

@@ -1,7 +1,8 @@
 # One GatewayClass for Envoy Gateway and one shared Gateway (ADR 0005). Envoy Gateway runs
 # an Envoy Deployment and a LoadBalancer Service per Gateway; k3s ServiceLB binds its ports
 # on the node. Workloads attach HTTPRoutes from their own namespace.
-# Plain HTTP until cert-manager (step 5) brings certificates; then an HTTPS listener joins.
+# HTTPS with one wildcard certificate (Secret wildcard-tls, a Certificate in the private repo,
+# as it names the domain); the listener names no hostname for the same reason.
 apiVersion: gateway.networking.k8s.io/v1
 kind: GatewayClass
 metadata:
@@ -20,6 +21,16 @@ spec:
     - name: http
       protocol: HTTP
       port: 80
+      allowedRoutes:
+        namespaces:
+          from: All
+    - name: https
+      protocol: HTTPS
+      port: 443
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: wildcard-tls
       allowedRoutes:
         namespaces:
           from: All

@@ -102,13 +102,31 @@ prometheus:
         memory: 1Gi
 
 alertmanager:
+  # Everything but Watchdog goes to Telegram. Token and chat come as files from the Secret
+  # alertmanager-telegram (secrets/), so neither is in this file. The chart's inhibit rules
+  # stay; route and receivers replace the chart's.
+  config:
+    route:
+      receiver: telegram
+      routes:
+        - receiver: "null"
+          matchers:
+            - alertname =~ "Watchdog|InfoInhibitor"
+    receivers:
+      - name: "null"
+      - name: telegram
+        telegram_configs:
+          - bot_token_file: /etc/alertmanager/secrets/alertmanager-telegram/bot-token
+            chat_id_file: /etc/alertmanager/secrets/alertmanager-telegram/chat-id
+            send_resolved: true
   alertmanagerSpec:
+    secrets:
+      - alertmanager-telegram
     image:
       registry: quay.io
       repository: prometheus/alertmanager
       tag: v0.35.1-distroless@sha256:5d57a25a99ac084a36319709404298a93cfe6f04b676724828457059aeb82983
     version: v0.35.1
-    # Silences live in memory until Telegram arrives; a restart loses them
     resources:
       requests:
         cpu: 10m
