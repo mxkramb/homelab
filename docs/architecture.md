@@ -95,8 +95,8 @@ Retrieved 2026-12-16 (release data) and 2026-12-19 (stars added later). CNCF sta
 | Envoy Gateway | Gateway API | part of Envoy (graduated) | 3.2k | v1.10.1 | ~0.2 GB |
 | cert-manager | certificates | graduated (2024-09) | 14.2k | v1.22.0 | ~0.1 GB |
 | Keycloak | login (OIDC) | incubating (2023-04) | 38.5k | – | 0.5–0.8 GB plus Postgres ³ |
-| Prometheus | metrics | graduated (2018-08) | 68.4k | v3.17.0 | 0.4–1.0 GB |
-| Grafana | dashboards | – (Grafana Labs) | 78.6k | v13.4.0 | 0.15–0.25 GB |
+| Prometheus | metrics | graduated (2018-08) | 68.4k | v3.17.0 | 0.48 GB measured (2026-12-24, 54k samples per scrape) |
+| Grafana | dashboards | – (Grafana Labs) | 78.6k | v13.4.0 | 0.38 GB measured (2026-12-24, chart dashboards) |
 | SOPS | secrets | sandbox (2023-05) | 24.1k | v3.13.3 | 0 (inside the Argo CD repo-server) |
 | Velero | volume backup | sandbox (2026-03) | 10.4k | v1.18.5 | 0.15–0.3 GB |
 | CloudNativePG | Postgres | incubating (2026-11) | 9.7k | v1.31.0 | operator ~0.1 GB, 0.2–0.5 GB per database |
