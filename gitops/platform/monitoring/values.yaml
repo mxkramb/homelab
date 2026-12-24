@@ -139,6 +139,8 @@ grafana:
       resource: configmap
       skipReload: true
       initDatasources: true
+      # The init container must list once and exit; with WATCH it never finishes
+      watchMethod: LIST
   # The chart's Helm test pod, not used by Argo CD
   testFramework:
     enabled: false
