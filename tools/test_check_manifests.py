@@ -18,6 +18,7 @@ pod = {
 assert cm.unpinned([pod]) == ["nginx:1.29"], cm.unpinned([pod])
 assert cm.unpinned([{"image": "x@sha256:abc"}]) == ["x@sha256:abc"], "short digest counts as unpinned"
 assert cm.unpinned([{"spec": {"image": {"repository": "x"}}}]) == [], "only string values are images"
+assert cm.documents("kind: X\nenum:\n  - =\n  - '!='\n") == [{"kind": "X", "enum": ["=", "!="]}], "bare = is a string"
 assert cm.unpinned([{"volumes": [{"name": "v", "image": {"reference": "data:1"}}]}]) == ["data:1"], "image volumes count"
 
 app = {

@@ -52,8 +52,19 @@ def kubernetes_version():
     return f"{major}.{minor}.0"
 
 
+class _Loader(yaml.SafeLoader):
+    """SafeLoader that reads a bare "=" as a string, as YAML 1.2 and Kubernetes do
+    (PyYAML gives it the YAML 1.1 "value" tag and fails; CRD enums contain it)."""
+
+
+_Loader.yaml_implicit_resolvers = {
+    k: [(tag, regexp) for tag, regexp in v if tag != "tag:yaml.org,2002:value"]
+    for k, v in yaml.SafeLoader.yaml_implicit_resolvers.items()
+}
+
+
 def documents(text):
-    return [d for d in yaml.safe_load_all(text) if isinstance(d, dict)]
+    return [d for d in yaml.load_all(text, Loader=_Loader) if isinstance(d, dict)]
 
 
 def chart_sources(app):
