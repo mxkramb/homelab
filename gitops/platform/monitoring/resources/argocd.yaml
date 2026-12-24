@@ -1,0 +1,36 @@
+# Argo CD app states (metrics enabled in gitops/platform/argocd/values.yaml). An app that
+# stays degraded or out of sync means Git and the cluster disagree.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: argocd
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  groups:
+    - name: argocd
+      rules:
+        - alert: ArgoCDAppUnhealthy
+          expr: argocd_app_info{health_status!~"Healthy|Progressing"} == 1
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Argo CD app {{ $labels.name }} is {{ $labels.health_status }}"
+            runbook_url: https://github.com/mxkramb/homelab/blob/main/docs/runbooks/argocd-recovery.md
+        - alert: ArgoCDAppOutOfSync
+          expr: argocd_app_info{sync_status!="Synced"} == 1
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Argo CD app {{ $labels.name }} is {{ $labels.sync_status }} for 30 minutes"
+            runbook_url: https://github.com/mxkramb/homelab/blob/main/docs/runbooks/argocd-recovery.md
+        - alert: ArgoCDNoMetrics
+          # Without metrics the two alerts above stay silent
+          expr: absent(argocd_app_info)
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: Prometheus gets no Argo CD app metrics
