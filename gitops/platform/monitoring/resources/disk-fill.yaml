@@ -1,0 +1,46 @@
+# Disk fill level per partition (system, scratch, boot firmware), from node-exporter.
+# Shows whether the partition rule (half the disk, 64 to 384 GiB for the system) fits; if
+# the system runs full, scratch is recreated smaller (architecture, section 3).
+# The chart's own NodeFilesystem* alerts stay; these add the thresholds of the plan.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: disk-fill
+  annotations:
+    # The CRD comes with the chart in the same sync
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  groups:
+    - name: disk-fill
+      rules:
+        - record: node:filesystem_used:ratio
+          expr: >-
+            1 - node_filesystem_avail_bytes{fstype=~"ext4|xfs|btrfs|vfat"}
+            / node_filesystem_size_bytes{fstype=~"ext4|xfs|btrfs|vfat"}
+        - alert: DiskUsageHigh
+          expr: node:filesystem_used:ratio > 0.8
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.mountpoint }} on {{ $labels.instance }} is {{ $value | humanizePercentage }} full"
+            runbook_url: https://github.com/mxkramb/homelab/blob/main/docs/runbooks/disk-full.md
+        - alert: DiskUsageCritical
+          expr: node:filesystem_used:ratio > 0.9
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "{{ $labels.mountpoint }} on {{ $labels.instance }} is {{ $value | humanizePercentage }} full"
+            runbook_url: https://github.com/mxkramb/homelab/blob/main/docs/runbooks/disk-full.md
+        - alert: DiskFullWithin7Days
+          # Linear trend of the last two days; the long "for" keeps a single large download
+          # on scratch from firing it
+          expr: >-
+            predict_linear(node_filesystem_avail_bytes{fstype=~"ext4|xfs|btrfs|vfat"}[2d], 7 * 86400) < 0
+          for: 6h
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.mountpoint }} on {{ $labels.instance }} runs full within 7 days at the current rate"
+            runbook_url: https://github.com/mxkramb/homelab/blob/main/docs/runbooks/disk-full.md

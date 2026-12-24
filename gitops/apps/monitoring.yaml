@@ -1,0 +1,37 @@
+# Monitoring (ADR 0007): kube-prometheus-stack with gitops/platform/monitoring/values.yaml,
+# plus own alert rules and dashboards from gitops/platform/monitoring/resources.
+# After cert-manager, which issues the operator's webhook certificate.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: monitoring
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-10"
+spec:
+  project: default
+  sources:
+    - repoURL: https://prometheus-community.github.io/helm-charts
+      chart: kube-prometheus-stack
+      targetRevision: 96.9.5
+      helm:
+        releaseName: kube-prometheus-stack
+        valueFiles:
+          - $values/gitops/platform/monitoring/values.yaml
+    - repoURL: git@github.com:mxkramb/homelab.git
+      targetRevision: main
+      ref: values
+    - repoURL: git@github.com:mxkramb/homelab.git
+      targetRevision: main
+      path: gitops/platform/monitoring/resources
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      # The operator's CRDs are too large for the last-applied annotation
+      - ServerSideApply=true

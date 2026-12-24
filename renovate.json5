@@ -138,6 +138,29 @@
       matchPackageNames: ['kyverno', 'ghcr.io/kyverno/**'],
     },
     {
+      // Monitoring images on Quay and registry.k8s.io report no release dates; released
+      // with kube-prometheus-stack, whose chart keeps its wait, and grouped with it.
+      // Grafana comes from Docker Hub, with dates. ADR 0012.
+      matchDepNames: [
+        'quay.io/prometheus/**',
+        'quay.io/prometheus-operator/**',
+        'quay.io/kiwigrid/k8s-sidecar',
+        'registry.k8s.io/kube-state-metrics/**',
+      ],
+      minimumReleaseAgeBehaviour: 'timestamp-optional',
+    },
+    {
+      groupName: 'monitoring',
+      matchPackageNames: [
+        'kube-prometheus-stack',
+        'docker.io/grafana/grafana',
+        'quay.io/prometheus/**',
+        'quay.io/prometheus-operator/**',
+        'quay.io/kiwigrid/k8s-sidecar',
+        'registry.k8s.io/kube-state-metrics/**',
+      ],
+    },
+    {
       // Envoy Gateway: chart (with the Gateway API CRDs) and its images move together
       // (ADR 0005). All on Docker Hub, which reports release dates.
       groupName: 'envoy-gateway',
