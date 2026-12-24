@@ -1,0 +1,41 @@
+# smartctl-exporter: SMART data of every node's disk (wear, media errors, spare, temperature)
+# for Prometheus (architecture, section 4, observability). Privileged with /dev from the
+# host, which smartctl needs to talk to the NVMe controller. The image is only on Quay (no
+# release dates for Renovate), released with the chart and grouped with it (ADR 0012).
+image:
+  repository: quay.io/prometheuscommunity/smartctl-exporter
+  tag: v0.15.0@sha256:a76e08dbf5db4781fefd1ed81c65ad46ae8d2849dae6b6d3acebcde2fc4e59d6
+
+# Only binds the service account to a PodSecurityPolicy role, which no longer exists
+rbac:
+  create: false
+
+serviceMonitor:
+  enabled: true
+
+prometheusRules:
+  enabled: true
+  rules:
+    # The NVMe behind the N16 runs at PCIe Gen 2 x1 by design (architecture, N16 settings),
+    # below what the disk supports: this would always fire
+    smartCTLDInterfaceSlow:
+      enabled: false
+    # Wear: the share of rated endurance used (NVMe "Percentage Used"); time to plan a new
+    # disk well before it ends
+    smartCTLDeviceWear:
+      enabled: true
+      alert: SmartCTLDeviceWear
+      expr: smartctl_device_percentage_used > 80
+      for: 1h
+      annotations:
+        summary: Disk has used most of its rated endurance
+        description: Device {{ $labels.device }} on instance {{ $labels.instance }} has used {{ $value }} % of its rated endurance
+      labels:
+        severity: warning
+
+resources:
+  requests:
+    cpu: 5m
+    memory: 16Mi
+  limits:
+    memory: 64Mi

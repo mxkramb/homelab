@@ -161,6 +161,15 @@
       ],
     },
     {
+      // smartctl-exporter: image only on Quay, released with its chart
+      matchDepNames: ['quay.io/prometheuscommunity/smartctl-exporter'],
+      minimumReleaseAgeBehaviour: 'timestamp-optional',
+    },
+    {
+      groupName: 'smartctl-exporter',
+      matchPackageNames: ['prometheus-smartctl-exporter', 'quay.io/prometheuscommunity/smartctl-exporter'],
+    },
+    {
       // Envoy Gateway: chart (with the Gateway API CRDs) and its images move together
       // (ADR 0005). All on Docker Hub, which reports release dates.
       groupName: 'envoy-gateway',

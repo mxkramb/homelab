@@ -1,0 +1,27 @@
+# smartctl-exporter (gitops/platform/smartctl-exporter/values.yaml): disk health for
+# Prometheus. After monitoring, whose CRDs its ServiceMonitor and rules need.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: smartctl-exporter
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://prometheus-community.github.io/helm-charts
+      chart: prometheus-smartctl-exporter
+      targetRevision: 0.20.1
+      helm:
+        releaseName: smartctl-exporter
+        valueFiles:
+          - $values/gitops/platform/smartctl-exporter/values.yaml
+    - repoURL: git@github.com:mxkramb/homelab.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
