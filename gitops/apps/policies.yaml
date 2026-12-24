@@ -1,0 +1,20 @@
+# Cluster policies (gitops/platform/policies), after Kyverno brings their CRDs
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: policies
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-10"
+spec:
+  project: default
+  source:
+    repoURL: git@github.com:mxkramb/homelab.git
+    targetRevision: main
+    path: gitops/platform/policies
+  destination:
+    server: https://kubernetes.default.svc
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

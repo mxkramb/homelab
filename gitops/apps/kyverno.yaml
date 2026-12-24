@@ -1,0 +1,33 @@
+# Kyverno: policy engine (ADR 0008, gitops/platform/kyverno/values.yaml). An operator with
+# CRDs, so it comes before the platform; the policies follow in the app "policies".
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kyverno
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-20"
+spec:
+  project: default
+  sources:
+    - repoURL: https://kyverno.github.io/kyverno
+      chart: kyverno
+      targetRevision: 3.10.0
+      helm:
+        releaseName: kyverno
+        valueFiles:
+          - $values/gitops/platform/kyverno/values.yaml
+    - repoURL: git@github.com:mxkramb/homelab.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kyverno
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      # The policy CRDs are too large for the last-applied annotation
+      - ServerSideApply=true

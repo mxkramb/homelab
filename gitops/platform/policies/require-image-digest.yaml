@@ -1,0 +1,40 @@
+# Every pod runs images pinned by digest (ADR 0004, ADR 0008). CI already refuses unpinned
+# images in this repo (tools/check_manifests.py); this also covers what reaches the cluster
+# another way, such as the private repo or a manual kubectl run.
+# Kyverno turns the policy into a native ValidatingAdmissionPolicy, so the API server
+# enforces it even while Kyverno is down; Kyverno's background scan reports pods that
+# already ran before the policy (kubectl get policyreports -A).
+# Not checked: kube-system, where k3s runs its bundled add-ons (CoreDNS, metrics-server,
+# ServiceLB). Their images come with the pinned k3s version, by tag only.
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: require-image-digest
+spec:
+  autogen:
+    validatingAdmissionPolicy:
+      enabled: true
+  validationActions:
+    - Deny
+  failurePolicy: Fail
+  matchConstraints:
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: NotIn
+          values:
+            - kube-system
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+  variables:
+    - name: unpinned
+      expression: >-
+        (object.spec.containers + object.spec.?initContainers.orValue([]))
+        .map(c, c.image).filter(i, !i.matches('@sha256:[0-9a-f]{64}$'))
+  validations:
+    - expression: size(variables.unpinned) == 0
+      messageExpression: >-
+        'images must be pinned by digest (ADR 0004): ' + variables.unpinned.join(', ')
