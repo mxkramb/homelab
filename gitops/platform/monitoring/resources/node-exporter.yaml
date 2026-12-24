@@ -1,6 +1,7 @@
 # Scrapes node-exporter through its kube-rbac-proxy (values.yaml) with Prometheus' service
-# account token, the same way the chart scrapes the kubelet. The proxy's certificate is
-# self-signed, like the kubelet's; the token is what is protected.
+# account token. Prometheus verifies the proxy's certificate first (own CA below, fixed
+# server name, as the scrape goes to the node's address), so nobody posing as a node on the
+# home network gets the token.
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
 metadata:
@@ -17,7 +18,11 @@ spec:
     - port: http-metrics
       scheme: https
       tlsConfig:
-        insecureSkipVerify: true
+        serverName: node-exporter.monitoring.svc
+        ca:
+          secret:
+            name: node-exporter-tls
+            key: ca.crt
       authorization:
         type: Bearer
         credentials:
@@ -48,3 +53,52 @@ subjects:
   - kind: ServiceAccount
     name: kube-prometheus-stack-prometheus
     namespace: monitoring
+---
+# A CA of its own for the proxy's serving certificate: a self-signed root, an issuer from
+# it, one certificate for every node (all are scraped under the same server name)
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: selfsigned
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: monitoring-ca
+spec:
+  isCA: true
+  commonName: monitoring-ca
+  secretName: monitoring-ca
+  duration: 87600h  # 10 years; only this namespace trusts it
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+  issuerRef:
+    name: selfsigned
+    kind: Issuer
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: monitoring-ca
+spec:
+  ca:
+    secretName: monitoring-ca
+---
+# kube-rbac-proxy reloads the files when cert-manager renews them
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: node-exporter-tls
+spec:
+  secretName: node-exporter-tls
+  dnsNames:
+    - node-exporter.monitoring.svc
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+  issuerRef:
+    name: monitoring-ca
+    kind: Issuer

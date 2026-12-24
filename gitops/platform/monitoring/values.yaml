@@ -141,12 +141,19 @@ prometheus-node-exporter:
       registry: quay.io
       repository: brancz/kube-rbac-proxy
       tag: v0.23.1@sha256:c280684dd23793fb2f287d1f4efc84b7800b3e01205d770b98694827bfe514cb
+    # Serving certificate from cert-manager (resources/node-exporter.yaml), so Prometheus
+    # can verify the proxy before it sends its token
+    tls:
+      enabled: true
     resources:
       requests:
         cpu: 5m
         memory: 16Mi
       limits:
         memory: 64Mi
+  tlsSecret:
+    enabled: true
+    secretName: node-exporter-tls
   # The chart's ServiceMonitor can only send a token from a file; resources/node-exporter.yaml
   # sends the one from Prometheus' token Secret
   prometheus:
