@@ -92,6 +92,9 @@ kube-state-metrics:
     registry: registry.k8s.io
     repository: kube-state-metrics/kube-state-metrics
     tag: v2.21.0@sha256:f087de8d12aa88c73469aaec9e72371c299bab95ee662144ba7a31ce848b0b47
+  # Listing Secrets returns their contents; their metadata is not worth that read access
+  collectorsExclude:
+    - secrets
 
 prometheus-node-exporter:
   image:
@@ -127,9 +130,13 @@ grafana:
       registry: quay.io
       repository: kiwigrid/k8s-sidecar
       tag: 2.18.1@sha256:5ad9e6ff618ac86426de929a17837bdd049375601a74566b3fd22f1f9a6214da
+    # ConfigMaps only: by default the sidecars also watch Secrets, and their ClusterRole
+    # would let Grafana read every Secret in the cluster
     dashboards:
+      resource: configmap
       skipReload: true
     datasources:
+      resource: configmap
       skipReload: true
       initDatasources: true
   # The chart's Helm test pod, not used by Argo CD
