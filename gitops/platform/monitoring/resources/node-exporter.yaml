@@ -1,0 +1,50 @@
+# Scrapes node-exporter through its kube-rbac-proxy (values.yaml) with Prometheus' service
+# account token, the same way the chart scrapes the kubelet. The proxy's certificate is
+# self-signed, like the kubelet's; the token is what is protected.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: node-exporter
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  jobLabel: jobLabel
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kube-prometheus-stack
+      app.kubernetes.io/name: prometheus-node-exporter
+  endpoints:
+    - port: http-metrics
+      scheme: https
+      tlsConfig:
+        insecureSkipVerify: true
+      authorization:
+        type: Bearer
+        credentials:
+          name: kube-prometheus-stack-prometheus-token
+          key: token
+---
+# kube-rbac-proxy asks the API server whether the caller may "get" this service
+# subresource (its config-file in the chart); only Prometheus may
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: node-exporter-metrics
+rules:
+  - apiGroups: [""]
+    resources: ["services/kube-prometheus-stack-prometheus-node-exporter"]
+    resourceNames: ["kube-prometheus-stack-prometheus-node-exporter"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: node-exporter-metrics
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: node-exporter-metrics
+subjects:
+  - kind: ServiceAccount
+    name: kube-prometheus-stack-prometheus
+    namespace: monitoring

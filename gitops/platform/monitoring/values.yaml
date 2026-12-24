@@ -132,6 +132,26 @@ prometheus-node-exporter:
     # The chart appends "-distroless" to the tag unless told not to; the tag has it already
     distroless: false
     tag: v1.13.1-distroless@sha256:dbc46b5381ae47c5634a6ad16d7b4862191979b0ba4f4cfbdee85e5aa2fcd1e3
+  # node-exporter runs in the host network, so port 9100 is open to the home network.
+  # kube-rbac-proxy serves it there with TLS and lets only tokens allowed to GET /metrics
+  # through (Prometheus' service account); node-exporter itself listens on localhost.
+  kubeRBACProxy:
+    enabled: true
+    image:
+      registry: quay.io
+      repository: brancz/kube-rbac-proxy
+      tag: v0.23.1@sha256:c280684dd23793fb2f287d1f4efc84b7800b3e01205d770b98694827bfe514cb
+    resources:
+      requests:
+        cpu: 5m
+        memory: 16Mi
+      limits:
+        memory: 64Mi
+  # The chart's ServiceMonitor can only send a token from a file; resources/node-exporter.yaml
+  # sends the one from Prometheus' token Secret
+  prometheus:
+    monitor:
+      enabled: false
 
 grafana:
   image:
