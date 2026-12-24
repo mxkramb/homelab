@@ -26,6 +26,13 @@ backgroundController:
     tag: v1.20.0@sha256:c72df38320a48fc9de10f9d23d087a117853bb08207b7f60f6d1e8457fb3ddb7
 
 reportsController:
+  # The background scan reads every resource a policy matches; the digest policy also
+  # matches the ephemeral containers subresource (gitops/platform/policies)
+  rbac:
+    clusterRole:
+      extraResources:
+        - apiGroups: [""]
+          resources: ["pods/ephemeralcontainers"]
   image:
     registry: ghcr.io
     repository: kyverno/reports-controller

@@ -12,6 +12,10 @@ metadata:
   name: require-image-digest
 spec:
   autogen:
+    # Kyverno only generates the native policy without rules for pod controllers; pods
+    # are denied either way, the Deployment or Job then shows the failed pod in its events
+    podControllers:
+      controllers: []
     validatingAdmissionPolicy:
       enabled: true
   validationActions:
