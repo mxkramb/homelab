@@ -107,6 +107,7 @@ alertmanager:
   # stay; route and receivers replace the chart's.
   config:
     route:
+      group_by: [namespace, alertname]
       receiver: telegram
       routes:
         - receiver: "null"
@@ -119,6 +120,13 @@ alertmanager:
           - bot_token_file: /etc/alertmanager/secrets/alertmanager-telegram/bot-token
             chat_id_file: /etc/alertmanager/secrets/alertmanager-telegram/chat-id
             send_resolved: true
+            # Plain text: annotations may contain < or &, which break Telegram's HTML mode.
+            # No link back: Prometheus has no route reachable from a phone yet.
+            parse_mode: ""
+            message: |-
+              [{{ .Status | toUpper }}] {{ .GroupLabels.alertname }}{{ with .CommonLabels.severity }} ({{ . }}){{ end }}
+              {{ range .Alerts }}- {{ or .Annotations.summary .Annotations.description }}{{ with .Labels.instance }} [{{ . }}]{{ end }}
+              {{ end }}
   alertmanagerSpec:
     secrets:
       - alertmanager-telegram
