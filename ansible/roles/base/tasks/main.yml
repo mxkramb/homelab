@@ -45,3 +45,15 @@
     dest: /etc/ssh/sshd_config.d/10-homelab.conf
     mode: "0644"
   notify: Reload ssh
+
+# Nodes on Wi-Fi: with power save on, the brcmfmac chip stopped receiving broadcasts
+# (ARP for the node address went unanswered, unicast and IPv6 still worked; a reconnect
+# cured it). Off for every Wi-Fi connection NetworkManager activates (2 = disable).
+- name: Wi-Fi power save off
+  ansible.builtin.copy:
+    dest: /etc/NetworkManager/conf.d/10-wifi-powersave-off.conf
+    content: |
+      [connection]
+      wifi.powersave = 2
+    mode: "0644"
+  notify: Wi-Fi power save off now

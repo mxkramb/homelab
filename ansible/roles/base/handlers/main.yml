@@ -7,3 +7,13 @@
   ansible.builtin.systemd_service:
     name: ssh
     state: reloaded
+
+# Applies without a reconnect; the config file covers the next activation
+- name: Wi-Fi power save off now
+  ansible.builtin.shell: |
+    set -o pipefail
+    nmcli general reload conf
+    for dev in $(iw dev | awk '$1 == "Interface" {print $2}'); do iw dev "$dev" set power_save off; done
+  args:
+    executable: /bin/bash
+  changed_when: true

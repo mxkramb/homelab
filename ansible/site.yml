@@ -20,13 +20,13 @@
   become: true
   gather_facts: false
   tasks:
-    # k3s applies its bundled manifests (e.g. Gateway API CRDs via a Helm job) after start
+    # k3s starts its remaining bundled parts (CoreDNS, metrics-server) after start; no
+    # Helm add-on jobs are left since Traefik, ServiceLB and the Gateway API CRDs are off
     - name: Wait for the bundled add-ons, all pods running or completed
       ansible.builtin.shell:
         cmd: >-
           set -o pipefail;
-          kubectl get jobs -n kube-system -o jsonpath='{.items[*].status.succeeded}' | grep -q 1
-          && [ -n "$(kubectl get pods -A --no-headers)" ]
+          [ -n "$(kubectl get pods -A --no-headers)" ]
           && ! kubectl get pods -A --no-headers | grep -v -E ' (Running|Completed) '
         executable: /bin/bash
       register: site_settled
