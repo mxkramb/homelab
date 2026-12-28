@@ -1,0 +1,49 @@
+# Realm "homelab" as code, applied by keycloak-config-cli (config-cli.yaml). Domain-specific
+# values ($(env:...)) come from ConfigMap keycloak-config-env in the private repo; users
+# live there too (users.yaml in ConfigMap keycloak-realm-users), with their passwords
+# SOPS-encrypted. Client secrets: Secret keycloak-client-secrets (secrets/).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: keycloak-realm
+data:
+  realm.yaml: |
+    realm: homelab
+    enabled: true
+    displayName: Homelab
+    loginWithEmailAllowed: true
+    registrationAllowed: false
+    resetPasswordAllowed: false
+    bruteForceProtected: true
+    # Long sessions bridge a Keycloak outage for users already signed in (ADR 0006)
+    ssoSessionIdleTimeout: 604800
+    ssoSessionMaxLifespan: 2592000
+    groups:
+      - name: admins
+      - name: users
+    clients:
+      - clientId: grafana
+        name: Grafana
+        enabled: true
+        protocol: openid-connect
+        publicClient: false
+        secret: $(env:GRAFANA_CLIENT_SECRET)
+        standardFlowEnabled: true
+        directAccessGrantsEnabled: false
+        redirectUris:
+          - $(env:GRAFANA_URL)/login/generic_oauth
+        webOrigins:
+          - $(env:GRAFANA_URL)
+        attributes:
+          pkce.code.challenge.method: S256
+          post.logout.redirect.uris: $(env:GRAFANA_URL)/*
+        protocolMappers:
+          - name: groups
+            protocol: openid-connect
+            protocolMapper: oidc-group-membership-mapper
+            config:
+              full.path: "false"
+              claim.name: groups
+              id.token.claim: "true"
+              access.token.claim: "true"
+              userinfo.token.claim: "true"

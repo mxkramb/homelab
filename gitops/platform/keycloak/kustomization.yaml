@@ -5,3 +5,5 @@ resources:
   - database.yaml
   - keycloak.yaml
   - network-policy.yaml
+  - realm.yaml
+  - config-cli.yaml

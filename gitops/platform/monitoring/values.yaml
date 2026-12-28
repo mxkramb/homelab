@@ -191,15 +191,33 @@ grafana:
     registry: docker.io
     repository: grafana/grafana
     tag: 13.4.1-distroless@sha256:f7c88e29d25c4fa73c4fdce494830fa7141a7ade75d1afcb03df277590eddf4c
-  # No admin account: the chart would generate its password on every render, which Argo CD
-  # sees as drift. Viewers only, reachable by port-forward; login comes with Keycloak
-  # (implementation plan, step 7), before Grafana gets a route.
+  # No local accounts: sign-in only through Keycloak (realm homelab, client grafana), group
+  # admins becomes Admin, everyone else Viewer. The chart's generated admin password would
+  # drift in Argo CD anyway. URLs come from ConfigMap grafana-urls in the private repo
+  # (GF_SERVER_ROOT_URL and the Keycloak endpoints), the client secret from SOPS.
   env:
     GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION: "true"
+  envFromConfigMaps:
+    - name: grafana-urls
+  envFromSecrets:
+    - name: grafana-oidc
   grafana.ini:
+    auth:
+      disable_login_form: true
     auth.anonymous:
+      enabled: false
+    auth.generic_oauth:
       enabled: true
-      org_role: Viewer
+      name: Keycloak
+      client_id: grafana
+      scopes: openid profile email
+      use_pkce: true
+      auto_login: true
+      allow_sign_up: true
+      login_attribute_path: preferred_username
+      email_attribute_path: email
+      name_attribute_path: name
+      role_attribute_path: contains(groups[*], 'admins') && 'Admin' || 'Viewer'
     # Grafana downloads its "preinstalled" plugins at every start, unpinned (ADR 0004)
     plugins:
       preinstall_disabled: true

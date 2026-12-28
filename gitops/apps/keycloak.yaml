@@ -8,10 +8,13 @@ metadata:
   namespace: argocd
 spec:
   project: default
-  source:
-    repoURL: git@github.com:mxkramb/homelab.git
-    targetRevision: main
-    path: gitops/platform/keycloak
+  sources:
+    - repoURL: git@github.com:mxkramb/homelab.git
+      targetRevision: main
+      path: gitops/platform/keycloak
+    - repoURL: git@github.com:mxkramb/homelab.git
+      targetRevision: main
+      path: gitops/platform/keycloak/secrets
   destination:
     server: https://kubernetes.default.svc
     namespace: keycloak
