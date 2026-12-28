@@ -123,8 +123,9 @@ alertmanager:
             # Plain text: annotations may contain < or &, which break Telegram's HTML mode.
             # No link back: Prometheus has no route reachable from a phone yet.
             parse_mode: ""
+            # Icon: resolved, else by severity (critical, warning, anything else)
             message: |-
-              [{{ .Status | toUpper }}] {{ .GroupLabels.alertname }}{{ with .CommonLabels.severity }} ({{ . }}){{ end }}
+              {{ if eq .Status "resolved" }}✅{{ else if eq .CommonLabels.severity "critical" }}🔴{{ else if eq .CommonLabels.severity "warning" }}⚠️{{ else }}ℹ️{{ end }} [{{ .Status | toUpper }}] {{ .GroupLabels.alertname }}{{ with .CommonLabels.severity }} ({{ . }}){{ end }}
               {{ range .Alerts }}- {{ or .Annotations.summary .Annotations.description }}{{ with .Labels.instance }} [{{ . }}]{{ end }}
               {{ end }}
   alertmanagerSpec:
