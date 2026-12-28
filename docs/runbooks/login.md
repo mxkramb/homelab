@@ -10,6 +10,19 @@ tools/ansible-run ansible pi5 -b -m shell -a 'kubectl -n argocd get secret argoc
 
 After a rebuild the password is a new one. Nothing needs to be kept: read it again with the same command. The secret stays in place on purpose (owner decision, 2026-12-28); only admins on the node can read it.
 
+## Users (realm homelab)
+
+Keycloak is the user store itself; there is no LDAP. Realm, groups and OIDC clients are code (`gitops/platform/keycloak/realm.yaml`); users live in the private repo (`gitops/keycloak/users.yaml`), their passwords SOPS-encrypted (`keycloak-user-passwords.sops.yaml`, one key per user). keycloak-config-cli applies both every hour, so a lost database comes back with the same users and passwords; only passkeys and sessions are lost.
+
+- New user: an entry in `users.yaml` (group `admins` or `users`) and a password key in the SOPS file, then push. To apply at once:
+  `tools/ansible-run ansible pi5 -b -m shell -a 'kubectl -n keycloak create job --from=cronjob/keycloak-config-cli config-cli-now'`
+- Change a password: in the SOPS file, not in Keycloak (the next run resets it to the code).
+- Read your password in your own terminal, not in a chat with an agent:
+  `tools/wz sops -d --extract '["stringData"]["MXKRAMB_PASSWORD"]' gitops/keycloak/keycloak-user-passwords.sops.yaml` (in the private repo)
+- First login asks once for name and email.
+
+Signs in through Keycloak today: Grafana (group `admins` becomes Admin, everyone else Viewer).
+
 ## After step 7 (Keycloak)
 
 - Every UI signs in through Keycloak: Google, or a passkey when the internet is down.
