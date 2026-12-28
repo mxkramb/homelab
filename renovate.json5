@@ -172,6 +172,11 @@
       matchPackageNames: ['prometheus-smartctl-exporter', 'quay.io/prometheuscommunity/smartctl-exporter'],
     },
     {
+      // Homepage: plain manifests, image on GHCR, which reports no release dates
+      matchDepNames: ['ghcr.io/gethomepage/homepage'],
+      minimumReleaseAgeBehaviour: 'timestamp-optional',
+    },
+    {
       // kube-vip: charts and images move together. GHCR reports no release dates.
       matchDepNames: ['ghcr.io/kube-vip/kube-vip'],
       minimumReleaseAgeBehaviour: 'timestamp-optional',

@@ -126,10 +126,15 @@ def k3s_mismatches(docs, expected):
     return bad
 
 
+def is_built(path):
+    """A kustomization without generators: those need the SOPS key and are not built."""
+    return path.exists() and not yaml.safe_load(path.read_text()).get("generators")
+
+
 def kustomize_builds(outdir):
     """Build every kustomization without generators (those need the SOPS key)."""
     for path in sorted(GITOPS.rglob("kustomization.yaml")):
-        if yaml.safe_load(path.read_text()).get("generators"):
+        if not is_built(path):
             print(f"not built (needs the SOPS key): {path.parent.relative_to(ROOT)}", flush=True)
             continue
         out = subprocess.run(["kustomize", "build", str(path.parent)], check=True, capture_output=True, text=True).stdout
@@ -142,6 +147,10 @@ def kustomize_builds(outdir):
 def plain_manifests():
     for path in sorted(GITOPS.rglob("*.yaml")):
         if path.name.endswith(".sops.yaml") or path.name == "kustomization.yaml" or path.name.startswith("values"):
+            continue
+        # Inside a kustomization the build output is checked instead; its inputs may be
+        # plain config files (configMapGenerator)
+        if any(is_built(d / "kustomization.yaml") for d in path.parents if d.is_relative_to(GITOPS)):
             continue
         yield path
 

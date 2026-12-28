@@ -71,3 +71,14 @@ assert len(cm.k3s_mismatches([plan(V, "rancher/k3s-upgrade" + DIGEST)], V)) == 1
 assert cm.k3s_mismatches([plan(V, "rancher/other:x")], V) == []
 
 print("check_manifests: all tests passed")
+
+# is_built: kustomizations with generators (KSOPS) are not built, their files stay checked
+import tempfile  # noqa: E402
+
+with tempfile.TemporaryDirectory() as d:
+    k = pathlib.Path(d) / "kustomization.yaml"
+    assert not cm.is_built(k), "missing kustomization"
+    k.write_text("resources: [a.yaml]\n")
+    assert cm.is_built(k)
+    k.write_text("generators: [secret-generator.yaml]\n")
+    assert not cm.is_built(k)

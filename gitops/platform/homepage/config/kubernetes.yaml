@@ -1,0 +1,5 @@
+# In-cluster discovery from HTTPRoutes only
+mode: cluster
+ingress: false
+traefik: false
+gateway: true

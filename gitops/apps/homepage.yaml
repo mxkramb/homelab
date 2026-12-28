@@ -1,0 +1,23 @@
+# Homepage (gitops/platform/homepage): start page for the home network, replaces the old
+# dashboard. Lists every HTTPRoute that carries gethomepage.dev annotations, so a new
+# service shows up with its route. The host name comes from the private repo.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: homepage
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: git@github.com:mxkramb/homelab.git
+    targetRevision: main
+    path: gitops/platform/homepage
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: homepage
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=false
