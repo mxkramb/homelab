@@ -151,7 +151,7 @@ As code, and where not:
 
 | Workload | Where |
 |---|---|
-| Homepage (dashboard, replaces the old one), Gatus, podinfo | public repo, showcase |
+| Homepage (dashboard, replaces the old one), podinfo; URL checks with the blackbox exporter | public repo, showcase |
 | Keycloak with CloudNativePG | public repo; also shows database, backup and restore |
 | private workloads | private repo; publicly only their existence is stated |
 | media server, DNS filter, Home Assistant | stay on Proxmox, not in the cluster |

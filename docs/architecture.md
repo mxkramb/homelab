@@ -188,7 +188,7 @@ Two nodes with 8 GB each, 16 GB in total. For comparison: the Docker stack uses 
 | Kyverno, Kubescape | 0.7 |
 | **Platform** | **~6.6** |
 | private workloads (today's scope without legacy) | 2.5 |
-| podinfo, Homepage, Gatus | 0.2 |
+| podinfo, Homepage, blackbox exporter | 0.2 |
 | **Total** | **~9.3 of 16 GB** |
 
 Until the Pi 4 joins, the Pi 5 carries everything alone. For step B that means: platform without Kubescape and with a small Prometheus, apps one after another. Measured with `kubectl top` after every step.
@@ -198,7 +198,7 @@ Until the Pi 4 joins, the Pi 5 carries everything alone. For step B that means: 
 | Public monorepo | Private repo |
 |---|---|
 | `bootstrap/` (flashing, cloud-init), `ansible/`, `gitops/`, `docs/` with ADRs | private workloads, inventory of the old system, real hostnames and addresses |
-| platform, showcase apps (podinfo, Homepage, Gatus; Keycloak shows database and backup) | user list for Keycloak, domain, Google client |
+| platform, showcase apps (podinfo, Homepage; Keycloak shows database and backup) | user list for Keycloak, domain, Google client |
 | one Argo CD app pointing to the private repo | secrets of the private apps, encrypted with SOPS |
 
 Layout of the public repo, by layer instead of by device:

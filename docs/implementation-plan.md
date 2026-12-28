@@ -18,7 +18,7 @@ Project rules still apply: the Pi 4 stays untouched until step 9. Never two syst
 | 5 Platform | `gitops/platform/` | ingress, certificates, storage, monitoring, updates, policies |
 | 6 Data and backup | `gitops/platform/` | CloudNativePG, Velero, S3 on the NAS, restore rehearsed |
 | 7 Login | `gitops/platform/` | Keycloak, Google, SSO for Argo CD and Grafana |
-| 8 Showcases | `gitops/apps/` | Homepage, Gatus, podinfo with canary |
+| 8 Showcases | `gitops/apps/` | Homepage, podinfo with canary |
 | 9 Migrate private services | private repo | service by service from the Pi 4 to the Pi 5 |
 | 10 Pi 4 as worker | `bootstrap/`, `ansible/` | second node, Kubescape |
 | 11 Wrap-up | `docs/` | DR rehearsal with timing, README as showcase, publication |
@@ -167,7 +167,8 @@ Findings (k3s v1.37.4+k3s1, collection 1.3.0, see `ansible/README.md`):
 
 ## Step 8: Showcases
 
-- Homepage (replaces the old dashboard), Gatus, podinfo with Argo Rollouts and analysis against Prometheus.
+- Homepage (replaces the old dashboard) and URL checks with the blackbox exporter: done 2026-12-28, ahead of steps 6 and 7 (owner decision). Homepage lists every HTTPRoute with `gethomepage.dev` annotations; the routes and probes live in the private repo. No Gatus: uptime stays in Prometheus and Alertmanager.
+- podinfo with Argo Rollouts and analysis against Prometheus.
 
 ## Step 9: Migrate private services
 
