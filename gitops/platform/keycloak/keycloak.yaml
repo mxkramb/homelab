@@ -37,6 +37,10 @@ spec:
       value: "true"
     - name: health-enabled
       value: "true"
+    # Forwarding headers count only from the pod network (the Gateway's proxies), which
+    # drop any the client sent (gitops/platform/gateway/client-traffic-policy.yaml)
+    - name: proxy-trusted-addresses
+      value: 10.42.0.0/16
   env:
     # Heap at half the limit leaves room for metaspace and threads (default is 70 %)
     - name: JAVA_OPTS_KC_HEAP
@@ -47,6 +51,20 @@ spec:
       memory: 700Mi
     limits:
       memory: 1Gi
+  # Pod Security "restricted"; the root file system stays writable because the stock
+  # image builds its configuration on start
+  unsupported:
+    podTemplate:
+      spec:
+        securityContext:
+          runAsNonRoot: true
+          seccompProfile:
+            type: RuntimeDefault
+        containers:
+          - securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop: ["ALL"]
   # Only the Gateway's proxies reach the HTTP port; the operator writes the NetworkPolicy
   networkPolicy:
     enabled: true

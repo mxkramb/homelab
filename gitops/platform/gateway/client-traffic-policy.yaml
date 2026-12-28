@@ -1,0 +1,21 @@
+# Clients cannot forge their address: the Gateway drops forwarding headers they send, so
+# X-Forwarded-For carries only the address Envoy saw. Apps that log or rate-limit by client
+# address (Keycloak) rely on it.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: ClientTrafficPolicy
+metadata:
+  name: main
+  namespace: envoy-gateway-system
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: main
+  headers:
+    earlyRequestHeaders:
+      remove:
+        - X-Forwarded-For
+        - X-Forwarded-Host
+        - X-Forwarded-Port
+        - X-Forwarded-Proto
+        - Forwarded
