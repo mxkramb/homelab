@@ -11,7 +11,8 @@ env:
   # One leader per Service, so with more nodes each address can live on another node
   svc_election: "true"
   vip_leaderelection: "false"
-  prometheus_server: ":2112"
+  # Metrics on loopback only: with hostNetwork they would be open to the LAN
+  prometheus_server: "127.0.0.1:2112"
 
 resources:
   requests:
