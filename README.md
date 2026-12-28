@@ -140,6 +140,7 @@ Renovate (`renovate.json5`) keeps every pin current: 3 days wait after a release
 | Roll out a push without waiting for the poll | `tools/ansible-run ansible-playbook ansible/argocd-refresh.yml` |
 | Repair a broken Argo CD | [runbook](docs/runbooks/argocd-recovery.md) |
 | Repair a node after an OS update (kernel rollback, reflash) | [runbook](docs/runbooks/node-updates.md) |
+| A node on Wi-Fi stops answering on its address | [runbook](docs/runbooks/node-wifi.md) |
 | Delete the cluster | `tools/ansible-run ansible-playbook ansible/reset.yml -e reset_confirm=<node>` |
 
 Details in [ansible/README.md](ansible/README.md).
