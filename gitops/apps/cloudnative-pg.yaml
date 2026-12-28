@@ -1,0 +1,33 @@
+# CloudNativePG (gitops/platform/cloudnative-pg/values.yaml): operator for PostgreSQL
+# clusters (ADR 0006). An operator with CRDs, so it comes before the apps that use it.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cloudnative-pg
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-20"
+spec:
+  project: default
+  sources:
+    - repoURL: https://cloudnative-pg.github.io/charts
+      chart: cloudnative-pg
+      targetRevision: 0.30.0
+      helm:
+        releaseName: cnpg
+        valueFiles:
+          - $values/gitops/platform/cloudnative-pg/values.yaml
+    - repoURL: git@github.com:mxkramb/homelab.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: cnpg-system
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      # The Cluster CRD is too large for the last-applied annotation
+      - ServerSideApply=true

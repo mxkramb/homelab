@@ -1,0 +1,26 @@
+# Keycloak operator (gitops/platform/keycloak-operator, ADR 0006): the official manifests,
+# pinned by tag, with the images pinned by digest. Watches only namespace keycloak.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: keycloak-operator
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-20"
+spec:
+  project: default
+  source:
+    repoURL: git@github.com:mxkramb/homelab.git
+    targetRevision: main
+    path: gitops/platform/keycloak-operator
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: keycloak
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=false
+      # The Keycloak CRDs are too large for the last-applied annotation
+      - ServerSideApply=true

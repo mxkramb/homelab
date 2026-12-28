@@ -1,0 +1,63 @@
+# Keycloak behind the Gateway: TLS ends there, Keycloak speaks plain HTTP inside the
+# cluster and trusts the X-Forwarded headers of the Gateway's proxies.
+# The public URL comes from Secret keycloak-hostname (private repo, key "url").
+# First admin: the operator creates Secret keycloak-initial-admin (temporary, replaced by
+# the realm configuration as code).
+apiVersion: k8s.keycloak.org/v2beta1
+kind: Keycloak
+metadata:
+  name: keycloak
+spec:
+  instances: 1
+  image: quay.io/keycloak/keycloak:26.8.4@sha256:d6fa62cdbf02f731d58ecc23d26dc90d3696a7bd839d6452189ad19b454bb165
+  db:
+    vendor: postgres
+    host: keycloak-db-rw
+    database: app
+    usernameSecret:
+      name: keycloak-db-app
+      key: username
+    passwordSecret:
+      name: keycloak-db-app
+      key: password
+  http:
+    httpEnabled: true
+  proxy:
+    headers: xforwarded
+  ingress:
+    enabled: false
+  hostname:
+    strict: true
+  additionalOptions:
+    - name: hostname
+      secret:
+        name: keycloak-hostname
+        key: url
+    - name: metrics-enabled
+      value: "true"
+    - name: health-enabled
+      value: "true"
+  env:
+    # Heap at half the limit leaves room for metaspace and threads (default is 70 %)
+    - name: JAVA_OPTS_KC_HEAP
+      value: "-XX:MaxRAMPercentage=50 -XX:InitialRAMPercentage=25"
+  resources:
+    requests:
+      cpu: 50m
+      memory: 700Mi
+    limits:
+      memory: 1Gi
+  # Only the Gateway's proxies reach the HTTP port; the operator writes the NetworkPolicy
+  networkPolicy:
+    enabled: true
+    http:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: envoy-gateway-system
+      - podSelector:
+          matchLabels:
+            app.kubernetes.io/name: keycloak-config-cli
+    management:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: monitoring
