@@ -11,6 +11,9 @@ configs:
   params:
     # At most two manifest builds at once; spares memory on the Pi
     reposerver.parallelism.limit: 2
+    # TLS ends at the shared Gateway (wildcard certificate); the route lives in the private
+    # repo, as it names the domain
+    server.insecure: true
   cm:
     # KSOPS runs as a kustomize exec plugin
     kustomize.buildOptions: --enable-alpha-plugins --enable-exec
