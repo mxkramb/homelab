@@ -1,0 +1,28 @@
+# blackbox-exporter (gitops/platform/blackbox-exporter/values.yaml): checks each service
+# URL from inside the cluster, through the Gateway, like a browser in the home network.
+# The URLs are Probe objects in the private repo (they name the domain); the alerts are here.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: blackbox-exporter
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://prometheus-community.github.io/helm-charts
+      chart: prometheus-blackbox-exporter
+      targetRevision: 13.0.1
+      helm:
+        releaseName: blackbox-exporter
+        valueFiles:
+          - $values/gitops/platform/blackbox-exporter/values.yaml
+    - repoURL: git@github.com:mxkramb/homelab.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

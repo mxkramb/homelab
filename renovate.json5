@@ -172,6 +172,15 @@
       matchPackageNames: ['prometheus-smartctl-exporter', 'quay.io/prometheuscommunity/smartctl-exporter'],
     },
     {
+      // blackbox-exporter: image only checked on Quay (no release dates), moves with its chart
+      matchDepNames: ['quay.io/prometheus/blackbox-exporter'],
+      minimumReleaseAgeBehaviour: 'timestamp-optional',
+    },
+    {
+      groupName: 'blackbox-exporter',
+      matchPackageNames: ['prometheus-blackbox-exporter', 'quay.io/prometheus/blackbox-exporter'],
+    },
+    {
       // Homepage: plain manifests, image on GHCR, which reports no release dates
       matchDepNames: ['ghcr.io/gethomepage/homepage'],
       minimumReleaseAgeBehaviour: 'timestamp-optional',
