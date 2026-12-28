@@ -18,7 +18,7 @@ Keycloak is the user store itself; there is no LDAP. Realm, groups and OIDC clie
   `tools/ansible-run ansible pi5 -b -m shell -a 'kubectl -n keycloak create job --from=cronjob/keycloak-config-cli config-cli-now'`
 - Change a password: in the SOPS file, not in Keycloak (the next run resets it to the code).
 - Read your password in your own terminal, not in a chat with an agent:
-  `tools/wz sops -d --extract '["stringData"]["MXKRAMB_PASSWORD"]' gitops/keycloak/keycloak-user-passwords.sops.yaml` (in the private repo)
+  `cd ../homelab-private && ../homelab/tools/wz sops -d --extract '["stringData"]["MXKRAMB_PASSWORD"]' gitops/keycloak/keycloak-user-passwords.sops.yaml`
 - First login asks once for name and email.
 
 Signs in through Keycloak today: Grafana (group `admins` becomes Admin, everyone else Viewer).
