@@ -26,5 +26,6 @@ Keycloak as broker, run via the official operator, database via CloudNativePG, c
 
 - More RAM than Authentik.
 - Two things cannot be code: the OAuth client at Google (created once by hand) and the passkeys (user data, in the database backup).
-- Break-glass access without Keycloak: kubeconfig and the local Argo CD admin.
+- Break-glass access without Keycloak: SSH to the node with its kubeconfig. Amended 2026-12-28 (owner decision): the local Argo CD admin is switched off once SSO works, because the kubeconfig already covers it. Keycloak's own local users with passkeys cover sign-in without Google, not an outage of Keycloak.
+- Other identity providers (LDAP, Active Directory) can be added later as Keycloak federation without touching the apps.
 - The login service stays replaceable because apps only know OIDC.

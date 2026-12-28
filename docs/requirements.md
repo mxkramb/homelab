@@ -132,7 +132,7 @@ Requirements:
 - Access controllable per workload and per person.
 - Configuration as code; losing the database must not lock anyone out.
 - Suitable later for publicly reachable services.
-- Break-glass access independent of the login service: kubeconfig and the local Argo CD admin.
+- Break-glass access independent of the login service: SSH to the node with its kubeconfig. The local Argo CD admin is switched off once SSO works ([runbook](runbooks/login.md)).
 
 Decided (2026-12-19, confirmed by the owner on the condition "everything as code"): **Keycloak** as the central login service (broker).
 - Users and groups as code (email, groups, only in the private repo because personal). Only these users may sign in, no automatic creation of foreign Google accounts.

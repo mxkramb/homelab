@@ -18,6 +18,8 @@ As of: 2026-12-24
 
 - Step 5 started 2026-12-21 with Renovate: `gitops/platform/renovate/` (CronJob 03:00 Berlin, Renovate 45.43.0 pinned by digest, init container trades the GitHub App key for a one-hour token with `github-app-token.mjs`, Node from the same image; tests with `node --test`, also in CI). Checked locally: Renovate runs with a read-only root filesystem as user 12021 and finds its own image via the new `kubernetes` manager.
 
+- Login decision 2026-12-28 (owner): the Argo CD initial admin secret stays until SSO; after step 7 the local Argo CD admin is switched off, break-glass is SSH with the kubeconfig only. Runbook `docs/runbooks/login.md`, ADR 0006 amended.
+
 ## Important for the next session
 
 - Rules: `CLAUDE.md`. Publicly, only state that private workloads exist, not which ones.

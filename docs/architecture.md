@@ -137,7 +137,7 @@ Decided, details in requirements.md section 13.
 - The first Google login links to the prepared user via the verified email. Without internet, everyone signs in with their own registered passkey. Long SSO sessions bridge short outages.
 - Access per app and person via groups.
 - Exceptions to code: the OAuth client at Google (created once by hand, guide in the repo) and the passkeys (user data, included in the database backup).
-- Break-glass access without Keycloak: kubeconfig and the local Argo CD admin.
+- Break-glass access without Keycloak: SSH to the node with its kubeconfig. The local Argo CD admin is switched off once SSO works ([runbook](runbooks/login.md)).
 - Build order: platform first without SSO, then Keycloak, then switch apps to OIDC one by one.
 
 ### Observability

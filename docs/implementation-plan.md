@@ -163,6 +163,7 @@ Findings (k3s v1.37.4+k3s1, collection 1.3.0, see `ansible/README.md`):
 - Keycloak via the operator, database via CloudNativePG, configuration via keycloak-config-cli.
 - The **owner** creates the OAuth client at Google (guide in the repo).
 - SSO for Argo CD and Grafana, `SecurityPolicy` for UIs without their own login.
+- Switch off the local Argo CD admin once SSO works; break-glass is SSH with the kubeconfig ([runbook](runbooks/login.md)).
 - Done when: login via Google and via passkey works, a foreign Google account is rejected, break-glass access works without Keycloak.
 
 ## Step 8: Showcases
