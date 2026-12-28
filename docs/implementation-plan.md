@@ -165,6 +165,7 @@ Findings (k3s v1.37.4+k3s1, collection 1.3.0, see `ansible/README.md`):
 - SSO for Argo CD and Grafana, `SecurityPolicy` for UIs without their own login.
 - Switch off the local Argo CD admin once SSO works; break-glass is SSH with the kubeconfig ([runbook](runbooks/login.md)).
 - Done when: login via Google and via passkey works, a foreign Google account is rejected, break-glass access works without Keycloak.
+- Progress 2026-12-28: CloudNativePG, Keycloak operator and Keycloak running (`gitops/platform/keycloak*`, `gitops/platform/cloudnative-pg`), reachable through the Gateway; the Gateway drops client-sent forwarding headers. Realm as code, OIDC clients and Google still open.
 
 ## Step 8: Showcases
 
