@@ -1,0 +1,21 @@
+# Services only for now: one node and kubectl on the node need no address for the API
+# (ADR 0014). With a second server, cp_enable and an API address join here.
+image:
+  repository: ghcr.io/kube-vip/kube-vip
+  tag: v1.2.4@sha256:dde4c0669d9058c74c69c0bc2f0122e26900e1e4b913c03577cb6e4e28083079
+
+env:
+  vip_arp: "true"
+  cp_enable: "false"
+  svc_enable: "true"
+  # One leader per Service, so with more nodes each address can live on another node
+  svc_election: "true"
+  vip_leaderelection: "false"
+  prometheus_server: ":2112"
+
+resources:
+  requests:
+    cpu: 5m
+    memory: 24Mi
+  limits:
+    memory: 64Mi

@@ -1,0 +1,37 @@
+# kube-vip: fixed LAN addresses for LoadBalancer Services (ADR 0014), in place of k3s'
+# ServiceLB. kube-vip announces each address by ARP from one node; the cloud provider
+# hands out the addresses from ranges in the private repo (gitops/kube-vip there).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kube-vip
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-20"
+spec:
+  project: default
+  sources:
+    - repoURL: https://kube-vip.github.io/helm-charts
+      chart: kube-vip
+      targetRevision: 0.11.2
+      helm:
+        releaseName: kube-vip
+        valueFiles:
+          - $values/gitops/platform/kube-vip/values.yaml
+    - repoURL: https://kube-vip.github.io/helm-charts
+      chart: kube-vip-cloud-provider
+      targetRevision: 0.2.11
+      helm:
+        releaseName: kube-vip-cloud-provider
+        valueFiles:
+          - $values/gitops/platform/kube-vip/values-cloud-provider.yaml
+    - repoURL: git@github.com:mxkramb/homelab.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kube-system
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

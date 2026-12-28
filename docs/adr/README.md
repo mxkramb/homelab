@@ -19,5 +19,6 @@ Configuration points to the ADR with a short comment, e.g. `# ADR 0004`.
 | [0011](0011-ed25519-signatures.md) | Ed25519 for SSH and deploy keys, with a trigger to move on | accepted |
 | [0012](0012-self-hosted-renovate-and-automerge.md) | Renovate self-hosted in the cluster, automerge up to minor | accepted |
 | [0013](0013-media-share-over-smb.md) | Media share over SMB3 with csi-driver-smb | accepted |
+| [0014](0014-fixed-addresses-kube-vip.md) | Fixed LAN addresses with kube-vip, Cilium later | accepted |
 
 Template: [template.md](template.md).

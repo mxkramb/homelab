@@ -27,7 +27,7 @@ tools/ansible-run ansible pi5 -b -a 'kubectl get pods -A'  # kubectl runs on the
 
 ## k3s
 
-`site.yml` ends with the official collection `k3s.orchestration` (k3s-io/k3s-ansible, pinned in `tools/container/requirements.yml`). Settings in `inventory/group_vars/k3s_cluster.yml`: version, Traefik and the bundled local-path add-on off (it comes from GitOps), pod logs capped at 2 x 10 MiB, Secrets encrypted at rest, config and kubeconfig root-only. The kubeconfig stays on the server: the collection copies it to the control node only if kubectl is installed there, and the tool container has none. The last play waits until the bundled add-ons are up, so `verify.yml` can run right after.
+`site.yml` ends with the official collection `k3s.orchestration` (k3s-io/k3s-ansible, pinned in `tools/container/requirements.yml`). Settings in `inventory/group_vars/k3s_cluster.yml`: version, Traefik, ServiceLB (kube-vip instead, ADR 0014) and the bundled local-path add-on off (it comes from GitOps), pod logs capped at 2 x 10 MiB, Secrets encrypted at rest, config and kubeconfig root-only. The kubeconfig stays on the server: the collection copies it to the control node only if kubectl is installed there, and the tool container has none. The last play waits until the bundled add-ons are up, so `verify.yml` can run right after.
 
 `reset.yml` runs the collection's reset (k3s uninstall, data under `/var/lib/rancher/k3s` removed) and asks for the server name as confirmation. Reset and rebuild take about 2 minutes and give the same state.
 

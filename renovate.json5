@@ -172,6 +172,15 @@
       matchPackageNames: ['prometheus-smartctl-exporter', 'quay.io/prometheuscommunity/smartctl-exporter'],
     },
     {
+      // kube-vip: charts and images move together. GHCR reports no release dates.
+      matchDepNames: ['ghcr.io/kube-vip/kube-vip'],
+      minimumReleaseAgeBehaviour: 'timestamp-optional',
+    },
+    {
+      groupName: 'kube-vip',
+      matchPackageNames: ['kube-vip', 'kube-vip-cloud-provider', 'ghcr.io/kube-vip/kube-vip', 'docker.io/kubevip/kube-vip-cloud-provider'],
+    },
+    {
       // Envoy Gateway: chart (with the Gateway API CRDs) and its images move together
       // (ADR 0005). All on Docker Hub, which reports release dates.
       groupName: 'envoy-gateway',

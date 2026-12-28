@@ -1,0 +1,12 @@
+# Hands out LoadBalancer addresses from the ConfigMap kube-vip-cloud-provider, which the
+# private repo supplies (it names the LAN ranges)
+image:
+  repository: docker.io/kubevip/kube-vip-cloud-provider
+  tag: v0.0.13@sha256:b8b6a5180e678b410e2c5dba86b87fa8099ada16e2f067d83f04e749f8ea54ab
+
+resources:
+  requests:
+    cpu: 5m
+    memory: 24Mi
+  limits:
+    memory: 64Mi
