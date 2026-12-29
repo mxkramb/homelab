@@ -11,7 +11,7 @@ All web UIs sign in through Keycloak, realm `homelab`. One sign-in counts for al
 | Sign out of Keycloak | "Sign out" in the account console. Log out in Argo CD ends only the Argo CD session (owner decision); Grafana's log out goes through Keycloak, as Grafana would otherwise sign you straight back in |
 | Sign in as another user | Sign out of Keycloak first (above), then open the app: Keycloak asks for user and password again. Or a private browser window |
 | Argo CD | "Log in via Keycloak", or `https://<argocd host>/auth/login` directly |
-| Keycloak admin console | Realm `master`, not your user: see "Keycloak admin" below |
+| Keycloak admin console | Your user, realm `homelab`: `https://<auth host>/admin/homelab/console/` (group `admins`). Realm `master` has no human admin: see "Keycloak admin" below |
 
 The hosts are in the private repo (`gitops/routes/`).
 
@@ -35,13 +35,14 @@ Signs in through Keycloak today: Grafana (group `admins` becomes Admin, everyone
 
 ## Keycloak admin
 
-The admin console (`https://<auth host>/admin/master/console/`) runs in realm `master`, with the operator's temporary admin `temp-admin` (until step 7 replaces it with a service account). Your own user is in realm `homelab` and has no admin rights in Keycloak. Read the temporary admin's credentials in your own terminal:
+- Realm `homelab`: group `admins` holds `realm-admin`. Sign in with your own user at `https://<auth host>/admin/homelab/console/`. Realm, clients and users are code: changes in the console are reset by the next config-cli run (hourly), so change them in Git.
+- Realm `master` has no human admin (`temp-admin` was deleted 2026-12-29). The only admin there is the service account of keycloak-config-cli (Secret `keycloak-config-cli-client`, client credentials). On a fresh install the operator hands it to Keycloak as bootstrap admin (`bootstrapAdmin.service` in `keycloak.yaml`); the operator also still creates a `temp-admin` user then. Delete it once config-cli has run:
 
 ```bash
-tools/ansible-run ansible pi5 -b -m shell -a 'for k in username password; do kubectl -n keycloak get secret keycloak-initial-admin -o jsonpath="{.data.$k}" | base64 -d; echo; done'
+tools/ansible-run ansible pi5 -b -m script -a tools/keycloak-delete-temp-admin.sh
 ```
 
-Change realms, clients and users in Git, not in the console: keycloak-config-cli resets them every hour.
+- A human admin in `master` is needed only when the service account is broken. Keycloak's recovery command creates one (not tested here): `kubectl -n keycloak exec -it keycloak-0 -- /opt/keycloak/bin/kc.sh bootstrap-admin user`. Delete that user again afterwards.
 
 ## After step 7 (Keycloak)
 
