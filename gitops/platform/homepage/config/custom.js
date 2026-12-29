@@ -18,6 +18,9 @@
   async function update(name, parse) {
     const li = document.querySelector(`li.service[data-name="${name}"]`);
     if (!li) return;
+    // Once bars exist, keep the customapi widget hidden even when Homepage redraws it as an
+    // error (for example a request answered with a login redirect)
+    if (li.querySelector(".hl-bars")) li.querySelector(".service-container")?.classList.add("hl-hidden");
     const res = await fetch(`/api/services/proxy?group=Hosts&service=${encodeURIComponent(name)}&index=0`);
     if (!res.ok) return;
     const v = parse(await res.json());
@@ -39,4 +42,6 @@
   const tick = () => Object.entries(hosts).forEach(([name, parse]) => update(name, parse).catch(() => {}));
   setTimeout(tick, 1000); // the tiles render after this script loads
   setInterval(tick, 15000);
+  new MutationObserver(() => document.querySelectorAll("li.service .hl-bars + .service-container").forEach((c) => c.classList.add("hl-hidden")))
+    .observe(document.body, { childList: true, subtree: true });
 })();
