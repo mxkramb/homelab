@@ -21,7 +21,7 @@ Keycloak is the user store itself; there is no LDAP. Realm, groups and OIDC clie
   `cd ../homelab-private && ../homelab/tools/wz sops -d --extract '["stringData"]["MXKRAMB_PASSWORD"]' gitops/keycloak/keycloak-user-passwords.sops.yaml`
 - Email (verified), first and last name are part of the entry, so no login asks for them; the email links a Google login later.
 
-Signs in through Keycloak today: Grafana (group `admins` becomes Admin, everyone else Viewer).
+Signs in through Keycloak today: Grafana (group `admins` becomes Admin, everyone else Viewer) and Argo CD ("Log in via Keycloak"; group `admins` gets `role:admin`, everyone else no rights). Argo CD CLI: `argocd login <host> --sso` (PKCE, callback on `localhost:8085`).
 
 ## After step 7 (Keycloak)
 
