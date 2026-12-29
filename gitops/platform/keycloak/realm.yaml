@@ -47,3 +47,33 @@ data:
               id.token.claim: "true"
               access.token.claim: "true"
               userinfo.token.claim: "true"
+      # Argo CD: public client with PKCE (no secret to keep); the UI verifies at /pkce/verify,
+      # the CLI (argocd login --sso) listens on localhost:8085
+      - clientId: argocd
+        name: Argo CD
+        enabled: true
+        protocol: openid-connect
+        publicClient: true
+        standardFlowEnabled: true
+        directAccessGrantsEnabled: false
+        rootUrl: $(env:ARGOCD_URL)
+        baseUrl: /applications
+        redirectUris:
+          - $(env:ARGOCD_URL)/auth/callback
+          - $(env:ARGOCD_URL)/pkce/verify
+          - http://localhost:8085/auth/callback
+        webOrigins:
+          - $(env:ARGOCD_URL)
+        attributes:
+          pkce.code.challenge.method: S256
+          post.logout.redirect.uris: $(env:ARGOCD_URL)/applications
+        protocolMappers:
+          - name: groups
+            protocol: openid-connect
+            protocolMapper: oidc-group-membership-mapper
+            config:
+              full.path: "false"
+              claim.name: groups
+              id.token.claim: "true"
+              access.token.claim: "true"
+              userinfo.token.claim: "true"
