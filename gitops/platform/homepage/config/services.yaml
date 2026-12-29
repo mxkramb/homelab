@@ -1,2 +1,13 @@
-# Services come from HTTPRoute annotations (gethomepage.dev/*)
-[]
+# Services with a route come from HTTPRoute annotations (gethomepage.dev/*). Listed here:
+# what runs outside the cluster. URL and API token come from Secret homepage-proxmox
+# (private repo, SOPS); the token is read-only (role PVEAuditor).
+- Infrastructure:
+    - Proxmox:
+        icon: proxmox.png
+        href: "{{HOMEPAGE_VAR_PROXMOX_URL}}"
+        description: Virtualization
+        widget:
+          type: proxmox
+          url: "{{HOMEPAGE_VAR_PROXMOX_URL}}"
+          username: "{{HOMEPAGE_VAR_PROXMOX_TOKEN_ID}}"
+          password: "{{HOMEPAGE_VAR_PROXMOX_TOKEN_SECRET}}"
