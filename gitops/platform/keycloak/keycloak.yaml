@@ -1,14 +1,17 @@
 # Keycloak behind the Gateway: TLS ends there, Keycloak speaks plain HTTP inside the
 # cluster and trusts the X-Forwarded headers of the Gateway's proxies.
 # The public URL comes from Secret keycloak-hostname (private repo, key "url").
-# First admin: the operator creates Secret keycloak-initial-admin (temporary, replaced by
-# the realm configuration as code).
+# First admin: the service account of keycloak-config-cli (Secret keycloak-config-cli-client,
+# realm master, role admin); no human admin user in master. Only read on a fresh install.
 apiVersion: k8s.keycloak.org/v2beta1
 kind: Keycloak
 metadata:
   name: keycloak
 spec:
   instances: 1
+  bootstrapAdmin:
+    service:
+      secret: keycloak-config-cli-client
   # The stock image builds its configuration on start; an own optimized image would
   # start faster but needs a build pipeline
   startOptimized: false

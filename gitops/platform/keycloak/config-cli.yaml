@@ -37,16 +37,19 @@ spec:
                   value: http://keycloak-service:8080
                 - name: KEYCLOAK_AVAILABILITYCHECK_ENABLED
                   value: "true"
-                - name: KEYCLOAK_USER
+                # Its own service account in realm master (role admin), no admin user
+                - name: KEYCLOAK_GRANT_TYPE
+                  value: client_credentials
+                - name: KEYCLOAK_CLIENT_ID
                   valueFrom:
                     secretKeyRef:
-                      name: keycloak-initial-admin
-                      key: username
-                - name: KEYCLOAK_PASSWORD
+                      name: keycloak-config-cli-client
+                      key: client-id
+                - name: KEYCLOAK_CLIENT_SECRET
                   valueFrom:
                     secretKeyRef:
-                      name: keycloak-initial-admin
-                      key: password
+                      name: keycloak-config-cli-client
+                      key: client-secret
                 - name: CONFIG_CLI_CLIENT_SECRET
                   valueFrom:
                     secretKeyRef:
