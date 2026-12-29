@@ -6,7 +6,7 @@ All web UIs sign in through Keycloak, realm `homelab`. One sign-in counts for al
 
 | What | How |
 |---|---|
-| Your password | In your own terminal (not in a chat with an agent), in the homelab repo: `git -C ../homelab-private pull --ff-only && tools/wz sops -d --extract '["stringData"]["MXKRAMB_PASSWORD"]' /private/gitops/keycloak/keycloak-user-passwords.sops.yaml` (`tools/wz` mounts the private repo at `/private`; other users: their key, `<USERNAME>_PASSWORD`) |
+| Your password | In your own terminal (not in a chat with an agent), in the homelab repo: `git -C ../homelab-private pull --ff-only && tools/wz sops -d --extract '["stringData"]["MXKRAMB_PASSWORD"]' /private/gitops/keycloak/keycloak-user-passwords.sops.yaml; echo` (the `echo` ends the line, so zsh shows no `%` after the password) (`tools/wz` mounts the private repo at `/private`; other users: their key, `<USERNAME>_PASSWORD`) |
 | See your account (profile, sessions, passkeys) | `https://<auth host>/realms/homelab/account` |
 | Sign out of Keycloak | "Sign out" in the account console. Log out in Argo CD ends only the Argo CD session (owner decision); Grafana's log out goes through Keycloak, as Grafana would otherwise sign you straight back in |
 | Sign in as another user | Sign out of Keycloak first (above), then open the app: Keycloak asks for user and password again. Or a private browser window |
