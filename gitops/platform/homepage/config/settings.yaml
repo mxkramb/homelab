@@ -8,3 +8,6 @@ layout:
   Platform:
     style: row
     columns: 4
+  Hosts:
+    style: row
+    columns: 2

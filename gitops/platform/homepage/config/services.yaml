@@ -1,13 +1,52 @@
 # Services with a route come from HTTPRoute annotations (gethomepage.dev/*). Listed here:
-# what runs outside the cluster. URL and API token come from Secret homepage-proxmox
-# (private repo, SOPS); the token is read-only (role PVEAuditor).
-- Infrastructure:
+# the hosts, with CPU and memory as used/total (the kubernetes info widget shows free
+# memory only). Proxmox URL and API token come from Secret homepage-proxmox (private
+# repo, SOPS); the token is read-only (role PVEAuditor).
+- Hosts:
+    - Pi 5:
+        icon: raspberry-pi.png
+        description: k3s node
+        widget:
+          type: prometheusmetric
+          url: http://kube-prometheus-stack-prometheus.monitoring.svc:9090
+          refreshInterval: 15000
+          # shortcut: assumes a one-node cluster; add an instance filter for a second node
+          metrics:
+            - label: CPU
+              query: 100 * (1 - avg(rate(node_cpu_seconds_total{mode="idle"}[2m])))
+              format:
+                type: percent
+            - label: RAM used
+              query: sum(node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes)
+              format:
+                type: bytes
+            - label: RAM total
+              query: sum(node_memory_MemTotal_bytes)
+              format:
+                type: bytes
     - Proxmox:
         icon: proxmox.png
         href: "{{HOMEPAGE_VAR_PROXMOX_URL}}"
         description: Virtualization
-        widget:
-          type: proxmox
-          url: "{{HOMEPAGE_VAR_PROXMOX_URL}}"
-          username: "{{HOMEPAGE_VAR_PROXMOX_TOKEN_ID}}"
-          password: "{{HOMEPAGE_VAR_PROXMOX_TOKEN_SECRET}}"
+        widgets:
+          - type: customapi
+            url: "{{HOMEPAGE_VAR_PROXMOX_URL}}/api2/json/cluster/resources?type=node"
+            refreshInterval: 15000
+            headers:
+              Authorization: "PVEAPIToken={{HOMEPAGE_VAR_PROXMOX_TOKEN_ID}}={{HOMEPAGE_VAR_PROXMOX_TOKEN_SECRET}}"
+            # shortcut: shows the first Proxmox node only; fine while there is one
+            mappings:
+              - field: data.0.cpu
+                label: CPU
+                format: percent
+                scale: 100
+              - field: data.0.mem
+                label: RAM used
+                format: bytes
+              - field: data.0.maxmem
+                label: RAM total
+                format: bytes
+          - type: proxmox
+            url: "{{HOMEPAGE_VAR_PROXMOX_URL}}"
+            username: "{{HOMEPAGE_VAR_PROXMOX_TOKEN_ID}}"
+            password: "{{HOMEPAGE_VAR_PROXMOX_TOKEN_SECRET}}"
