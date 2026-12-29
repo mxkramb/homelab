@@ -1,6 +1,6 @@
 # Handoff
 
-As of: 2026-12-24
+As of: 2026-12-29
 
 ## Where we are
 
@@ -30,6 +30,18 @@ As of: 2026-12-24
 - Once OS and SSH run on the Pi 5, the agent may check and debug there on its own. The Pi 4 stays read-only.
 
 ## Next step
+
+**Step 6 (backup)**, plan in `docs/implementation-plan.md`. First the owner creates the Garage bucket and key on TrueNAS (the agent writes the guide first); key into SOPS in the private repo. Then CloudNativePG backup to S3 (Keycloak database, includes passkeys), Velero with node agent, restore rehearsal with time recorded.
+
+Open, later:
+- Passkeys in Keycloak (owner decision 2026-12-29: later). Agent: enable as code in `realm.yaml`, check whether Keycloak's login form offers passkeys directly; owner registers one in the account console and tests.
+- 403 for a non-admin on Prometheus and Alertmanager not tested (no second user).
+- Kyverno does not stop deleting the SecurityPolicy of an existing route.
+- Blackbox probe for the dashboard ends on the Keycloak login page (checks Gateway and Keycloak, not Homepage).
+- Proxmox API TLS is not verified by Homepage.
+- LLDAP and Jellyfin route come with the media workloads (decisions under step 7 below).
+
+History:
 
 1. Step 5, Renovate done 2026-12-21: first runs in the cluster green for both repos (the private one extends `renovate.json5` of this repo). Pull requests come from `mxkramb-renovate[bot]` and start CI. PRs #1 and #2 merged.
    - Release dates (2026-12-21): the AWS mirror, GHCR and Quay report none, so their updates waited forever. Redis and Renovate are looked up on Docker Hub (same digests); Argo CD and kured images are exceptions grouped with their charts (ADR 0012). CI job "Every dependency has release dates" fails on any new case (not a required check).
@@ -74,7 +86,7 @@ As of: 2026-12-24
      - Argo CD tile on Homepage opens `/auth/login` (the login button does nothing in Brave; owner confirmed it works).
    - Step 7 is done except passkeys.
    - Next: step 6 (backup).
-1. Check that CI is green on GitHub (no `gh` on the admin machine; the owner checks or the agent uses the browser on request). Then step 5 (platform).
+1. Steps 4 and 5 notes (CI checks: no `gh` on the admin machine; the owner checks or the agent uses the browser on request).
    - Renovate is self-hosted (ADR 0012, owner decision 2026-12-21): CronJob in step 5 with an own GitHub App; the hosted Mend app is not used. Merge policy: patches, minors and vulnerability fixes merge themselves after CI, majors, Argo CD minors and k3s minors as pull requests.
    - Recovery of a broken Argo CD: `docs/runbooks/argocd-recovery.md`, `ansible/argocd.yml -e argocd_reinstall=true` (tested on the running cluster).
    - README rebuilt as the showcase entry (badges, Mermaid diagram, known limits, review guide). The dynamic version badges only render once the repo is public.
