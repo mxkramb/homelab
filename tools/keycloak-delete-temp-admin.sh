@@ -7,13 +7,15 @@ set -euo pipefail
 kubectl -n keycloak get secret keycloak-config-cli-client -o jsonpath='{.data.client-secret}' | base64 -d |
 kubectl -n keycloak exec -i keycloak-0 -- bash -c '
 set -euo pipefail
+shopt -s inherit_errexit
 IFS= read -r S || [ -n "$S" ]
 K=/opt/keycloak/bin/kcadm.sh; C="--config /tmp/sa.cfg"
 trap "rm -f /tmp/sa.cfg" EXIT
 $K config credentials $C --server http://localhost:8080 --realm master --client keycloak-config-cli --secret "$S" >/dev/null
-lookup() { local out; out=$($K get users $C -r master -q username=temp-admin -q exact=true --fields id); printf "%s" "$out" | { grep "\"id\"" || true; } | cut -d\" -f4; }
+lookup() { local out; out=$($K get users $C -r master -q username=temp-admin -q exact=true --fields id) || return 1; printf "%s" "$out" | { grep "\"id\"" || true; } | cut -d\" -f4; }
 ID=$(lookup)
 if [ -z "$ID" ]; then echo "no temp-admin"; exit 0; fi
 $K delete "users/$ID" $C -r master
-[ -z "$(lookup)" ] || { echo "temp-admin still there" >&2; exit 1; }
+LEFT=$(lookup)
+[ -z "$LEFT" ] || { echo "temp-admin still there" >&2; exit 1; }
 echo "temp-admin deleted"'
