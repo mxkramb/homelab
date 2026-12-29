@@ -7,29 +7,36 @@
         icon: raspberry-pi.png
         description: k3s node
         widget:
-          type: prometheusmetric
-          url: http://kube-prometheus-stack-prometheus.monitoring.svc:9090
-          refreshInterval: 15000
+          # customapi with one fixed query: Homepage's prometheusmetric widget takes the
+          # query from the browser, so anyone who reaches Homepage could run any PromQL.
+          # method GET: Prometheus then ignores a form body the browser might send along.
+          # The query: CPU %, RAM used and RAM total as three series; sort() orders them
+          # by value, which is always cpu < used < total.
           # shortcut: assumes a one-node cluster; add an instance filter for a second node
-          metrics:
-            - label: CPU
-              query: 100 * (1 - avg(rate(node_cpu_seconds_total{mode="idle"}[2m])))
-              format:
-                type: percent
-            - label: RAM used
-              query: sum(node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes)
-              format:
-                type: bytes
-            - label: RAM total
-              query: sum(node_memory_MemTotal_bytes)
-              format:
-                type: bytes
+          type: customapi
+          method: GET
+          refreshInterval: 15000
+          url: "http://kube-prometheus-stack-prometheus.monitoring.svc:9090/api/v1/query?query=sort%28label_replace%28100%20%2A%20%281%20-%20avg%28rate%28node_cpu_seconds_total%7Bmode%3D%22idle%22%7D%5B2m%5D%29%29%29%2C%20%22m%22%2C%20%22cpu%22%2C%20%22%22%2C%20%22%22%29%20or%20label_replace%28sum%28node_memory_MemTotal_bytes%20-%20node_memory_MemAvailable_bytes%29%2C%20%22m%22%2C%20%22used%22%2C%20%22%22%2C%20%22%22%29%20or%20label_replace%28sum%28node_memory_MemTotal_bytes%29%2C%20%22m%22%2C%20%22total%22%2C%20%22%22%2C%20%22%22%29%29"
+          mappings:
+            - field: data.result.0.value.1
+              label: CPU
+              format: percent
+              scale: 1
+            - field: data.result.1.value.1
+              label: RAM used
+              format: bytes
+              scale: 1
+            - field: data.result.2.value.1
+              label: RAM total
+              format: bytes
+              scale: 1
     - Proxmox:
         icon: proxmox.png
         href: "{{HOMEPAGE_VAR_PROXMOX_URL}}"
         description: Virtualization
         widgets:
           - type: customapi
+            method: GET
             url: "{{HOMEPAGE_VAR_PROXMOX_URL}}/api2/json/cluster/resources?type=node"
             refreshInterval: 15000
             headers:
