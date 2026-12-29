@@ -213,6 +213,9 @@ grafana:
       client_id: grafana
       scopes: openid profile email
       use_pkce: true
+      # Grafana renews its token at Keycloak every few minutes; once the Keycloak session
+      # ends (sign out there), the renewal fails and Grafana signs the user out too
+      use_refresh_token: true
       auto_login: true
       allow_sign_up: true
       login_attribute_path: preferred_username

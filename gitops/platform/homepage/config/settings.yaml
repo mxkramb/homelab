@@ -2,6 +2,8 @@ title: Homelab
 theme: dark
 color: slate
 headerStyle: clean
+# Links open in the same tab (the dashboard is the new-tab page)
+target: _self
 layout:
   Platform:
     style: row
