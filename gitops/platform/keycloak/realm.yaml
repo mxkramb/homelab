@@ -19,7 +19,12 @@ data:
     ssoSessionIdleTimeout: 604800
     ssoSessionMaxLifespan: 2592000
     groups:
+      # admins also manage this realm in its own admin console (/admin/homelab/console/);
+      # realm master has no human admin
       - name: admins
+        clientRoles:
+          realm-management:
+            - realm-admin
       - name: users
     clients:
       - clientId: grafana
@@ -77,3 +82,24 @@ data:
               id.token.claim: "true"
               access.token.claim: "true"
               userinfo.token.claim: "true"
+  # Realm master: only what config-cli itself needs, its service account with role admin.
+  # On a fresh install Keycloak creates the client as bootstrap admin (keycloak.yaml); this
+  # keeps it as code. Everything else in master stays as Keycloak made it.
+  master.yaml: |
+    realm: master
+    clients:
+      - clientId: keycloak-config-cli
+        name: keycloak-config-cli
+        enabled: true
+        protocol: openid-connect
+        publicClient: false
+        secret: $(env:CONFIG_CLI_CLIENT_SECRET)
+        serviceAccountsEnabled: true
+        standardFlowEnabled: false
+        directAccessGrantsEnabled: false
+    users:
+      - username: service-account-keycloak-config-cli
+        enabled: true
+        serviceAccountClientId: keycloak-config-cli
+        realmRoles:
+          - admin

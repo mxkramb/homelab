@@ -47,6 +47,11 @@ spec:
                     secretKeyRef:
                       name: keycloak-initial-admin
                       key: password
+                - name: CONFIG_CLI_CLIENT_SECRET
+                  valueFrom:
+                    secretKeyRef:
+                      name: keycloak-config-cli-client
+                      key: client-secret
                 - name: IMPORT_FILES_LOCATIONS
                   value: /config/realm/*.yaml,/config/users/*.yaml
                 - name: IMPORT_VARSUBSTITUTION_ENABLED
