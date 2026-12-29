@@ -30,6 +30,8 @@ data:
       - clientId: grafana
         name: Grafana
         enabled: true
+        # Tokens carry only the roles of this client: no realm-admin from group admins
+        fullScopeAllowed: false
         protocol: openid-connect
         publicClient: false
         secret: $(env:GRAFANA_CLIENT_SECRET)
@@ -57,6 +59,8 @@ data:
       - clientId: argocd
         name: Argo CD
         enabled: true
+        # Tokens carry only the roles of this client: no realm-admin from group admins
+        fullScopeAllowed: false
         protocol: openid-connect
         publicClient: true
         standardFlowEnabled: true
@@ -97,6 +101,8 @@ data:
         serviceAccountsEnabled: true
         standardFlowEnabled: false
         directAccessGrantsEnabled: false
+        # Since Keycloak 26.8.2 the admin API wants scope kc-admin-api in the token
+        defaultClientScopes: [web-origins, acr, profile, roles, basic, email, kc-admin-api]
     users:
       - username: service-account-keycloak-config-cli
         enabled: true
