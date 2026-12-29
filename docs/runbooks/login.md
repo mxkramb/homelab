@@ -29,7 +29,7 @@ Keycloak is the user store itself; there is no LDAP. Realm, groups and OIDC clie
   `tools/ansible-run ansible pi5 -b -m shell -a 'kubectl -n keycloak create job --from=cronjob/keycloak-config-cli config-cli-now'`
 - Change a password: in the SOPS file, not in Keycloak (the next run resets it to the code).
 - Read a password: see the quick reference at the top.
-- Email (verified), first and last name are part of the entry, so no login asks for them; the email links a Google login later.
+- Email (verified), first and last name are part of the entry, so no login asks for them. The email is verified, so no login asks to confirm it.
 
 Signs in through Keycloak today: Grafana (group `admins` becomes Admin, everyone else Viewer) and Argo CD ("Log in via Keycloak"; group `admins` gets `role:admin`, everyone else no rights). Argo CD CLI: `argocd login <host> --sso` (PKCE, callback on `localhost:8085`).
 
@@ -46,8 +46,8 @@ tools/ansible-run ansible pi5 -b -m script -a tools/keycloak-delete-temp-admin.s
 
 ## After step 7 (Keycloak)
 
-- Every UI signs in through Keycloak (its own login or the Gateway's): password now, Google once the OAuth client exists ([guide](../guides/google-login.md)), a passkey when the internet is down.
-- Keycloak keeps its own local users with passkeys, so sign-in works without Google. These are not break-glass: if Keycloak is down, they are down too.
+- Every UI signs in through Keycloak (its own login or the Gateway's): password or a passkey (no Google: owner decision 2026-12-29).
+- Keycloak keeps its own local users with passkeys, so sign-in works without the internet. These are not break-glass: if Keycloak is down, they are down too.
 
 ## Login at the Gateway (UIs without their own login)
 

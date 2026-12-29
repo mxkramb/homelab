@@ -17,7 +17,7 @@ Project rules still apply: the Pi 4 stays untouched until step 9. Never two syst
 | 4 GitOps | `ansible/`, `gitops/` | Argo CD manages itself, SOPS, CI, Renovate |
 | 5 Platform | `gitops/platform/` | ingress, certificates, storage, monitoring, updates, policies |
 | 6 Data and backup | `gitops/platform/` | CloudNativePG, Velero, S3 on the NAS, restore rehearsed |
-| 7 Login | `gitops/platform/` | Keycloak, Google, SSO for Argo CD and Grafana |
+| 7 Login | `gitops/platform/` | Keycloak, SSO for Argo CD and Grafana, login at the Gateway |
 | 8 Showcases | `gitops/apps/` | Homepage, podinfo with canary |
 | 9 Migrate private services | private repo | service by service from the Pi 4 to the Pi 5 |
 | 10 Pi 4 as worker | `bootstrap/`, `ansible/` | second node, Kubescape |
@@ -161,10 +161,10 @@ Findings (k3s v1.37.4+k3s1, collection 1.3.0, see `ansible/README.md`):
 ## Step 7: Login
 
 - Keycloak via the operator, database via CloudNativePG, configuration via keycloak-config-cli.
-- The **owner** creates the OAuth client at Google (guide in the repo).
+- ~~The owner creates the OAuth client at Google~~: Google dropped by the owner 2026-12-29 (passkeys instead).
 - SSO for Argo CD and Grafana, `SecurityPolicy` for UIs without their own login.
 - Switch off the local Argo CD admin once SSO works; break-glass is SSH with the kubeconfig ([runbook](runbooks/login.md)).
-- Done when: login via Google and via passkey works, a foreign Google account is rejected, break-glass access works without Keycloak.
+- Done when: login via password and via passkey works, an unknown user is rejected, break-glass access works without Keycloak.
 - Progress 2026-12-28: CloudNativePG, Keycloak operator and Keycloak running (`gitops/platform/keycloak*`, `gitops/platform/cloudnative-pg`), reachable through the Gateway; the Gateway drops client-sent forwarding headers. Realm as code, OIDC clients and Google still open.
 
 ## Step 8: Showcases

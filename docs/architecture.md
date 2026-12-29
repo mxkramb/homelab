@@ -18,7 +18,7 @@ Labels: **decided** = confirmed by the owner. **proposed** = awaiting approval.
 | Ingress | Gateway API with Envoy Gateway, no Ingress objects; k3s Traefik disabled | decided | Gateway API is the successor of Ingress (GA since v1.0, 2023-10); Envoy is graduated, Envoy Gateway speaks only Gateway API and protects UIs without their own login via OIDC |
 | Mesh | none for now, Istio ambient as a later stage | proposed | on two 8 GB nodes mostly RAM cost, little gain |
 | Certificates | cert-manager, DNS-01 | decided | CNCF graduated, valid certificates even for internal-only names |
-| Login | Keycloak (operator) with Google as identity provider, passkeys for offline use | decided | CNCF incubating, industry standard, everything as code except two exceptions |
+| Login | Keycloak (operator), password plus passkey; later LLDAP as user directory for media apps | decided | CNCF incubating, industry standard, everything as code except passkeys |
 | Monitoring | kube-prometheus-stack (Prometheus, Alertmanager, Grafana), alerts to Telegram | decided | CNCF graduated, the standard; VictoriaMetrics is not a CNCF project |
 | Secrets | SOPS with age, post-quantum recipients | decided | no extra service, protects against "harvest now, decrypt later" |
 | Updates | Renovate (self-hosted in the cluster, ADR 0012), kured, system-upgrade-controller | decided | versions live in Git, reboots and k3s upgrades are coordinated |
@@ -133,10 +133,11 @@ Rejected, with reasons:
 Decided, details in requirements.md section 13.
 
 - Keycloak via the official operator, database via CloudNativePG with backup to S3.
-- Configuration via keycloak-config-cli as a job: realm, clients, groups, login flows, Google integration. The user list (email, groups) lives in the private repo and doubles as the allow list.
-- The first Google login links to the prepared user via the verified email. Without internet, everyone signs in with their own registered passkey. Long SSO sessions bridge short outages.
+- Configuration via keycloak-config-cli as a job: realm, clients, groups, login flows. The user list (email, groups) lives in the private repo and doubles as the allow list.
+- Everyone signs in with password or their own registered passkey; no external identity provider (Google dropped 2026-12-29), so login works without internet. Long SSO sessions bridge short outages.
 - Access per app and person via groups.
-- Exceptions to code: the OAuth client at Google (created once by hand, guide in the repo) and the passkeys (user data, included in the database backup).
+- Exception to code: the passkeys (user data, included in the database backup).
+- Later for Jellyfin, Jellyseerr and co.: LLDAP as user directory with users as code; Keycloak federates it, Jellyfin uses LDAP (its apps need user and password).
 - Break-glass access without Keycloak: SSH to the node with its kubeconfig. The local Argo CD admin is switched off once SSO works ([runbook](runbooks/login.md)).
 - Build order: platform first without SSO, then Keycloak, then switch apps to OIDC one by one.
 
@@ -198,7 +199,7 @@ Until the Pi 4 joins, the Pi 5 carries everything alone. For step B that means: 
 | Public monorepo | Private repo |
 |---|---|
 | `bootstrap/` (flashing, cloud-init), `ansible/`, `gitops/`, `docs/` with ADRs | private workloads, inventory of the old system, real hostnames and addresses |
-| platform, showcase apps (podinfo, Homepage; Keycloak shows database and backup) | user list for Keycloak, domain, Google client |
+| platform, showcase apps (podinfo, Homepage; Keycloak shows database and backup) | user list for Keycloak, domain |
 | one Argo CD app pointing to the private repo | secrets of the private apps, encrypted with SOPS |
 
 Layout of the public repo, by layer instead of by device:

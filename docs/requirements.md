@@ -128,24 +128,26 @@ Trivy was compromised in March 2026 through stolen credentials ([GHSA-69fq-xp46-
 
 Requirements:
 - Works without internet (local accounts).
-- Google as an additional login option, also for household members.
+- ~~Google as an additional login option~~: dropped by the owner 2026-12-29. Users exist in Keycloak anyway, so Google would only replace the password; a passkey does that and works offline.
+- One account per person for media apps too (Jellyfin and its apps need user and password, no SSO): a shared user directory (LDAP), users as code like Keycloak's (owner 2026-12-29).
 - Access controllable per workload and per person.
 - Configuration as code; losing the database must not lock anyone out.
 - Suitable later for publicly reachable services.
 - Break-glass access independent of the login service: SSH to the node with its kubeconfig. The local Argo CD admin is switched off once SSO works ([runbook](runbooks/login.md)).
 
 Decided (2026-12-19, confirmed by the owner on the condition "everything as code"): **Keycloak** as the central login service (broker).
-- Users and groups as code (email, groups, only in the private repo because personal). Only these users may sign in, no automatic creation of foreign Google accounts.
-- Google as identity provider. The first Google login links to the prepared user via the verified email.
+- Users and groups as code (email, groups, only in the private repo because personal). Only these users may sign in.
+- Password plus passkey per user; no external identity provider (Google dropped 2026-12-29).
+- Later, for Jellyfin, Jellyseerr and co.: LLDAP as the user directory, users and groups as code (bootstrap from the private repo, passwords via SOPS); Keycloak reads users from it (LDAP federation), Jellyfin through its LDAP plugin. Not built yet.
 - For the offline case every user registers a passkey. Long SSO sessions so existing logins survive an outage.
 - Apps speak only OIDC. The login service stays replaceable.
 - Compared: Authentik (meets everything, not CNCF), Authelia and Pocket ID (no Google integration), Dex (no own user management with passkeys), Zitadel (not CNCF).
 
 As code, and where not:
 - Operated via the official Keycloak operator, database via CloudNativePG.
-- Realm, clients, groups, roles, login flows, Google integration and user list via keycloak-config-cli (idempotent, runs as a job on every sync). Client secrets via SOPS.
-- **Exception 1:** the OAuth client at Google is created once by hand in the Google Cloud Console. Google offers no general API for it. Client ID and secret then go encrypted into the private repo. The step is documented as a guide.
-- **Exception 2:** passkeys are user data (the private key lives on the user's device). They are stored in the database and covered by the CNPG backup. If the database is lost, everything else is rebuilt from code; only the passkeys are registered again.
+- Realm, clients, groups, roles, login flows and user list via keycloak-config-cli (idempotent, runs as a job on every sync). Client secrets via SOPS.
+- ~~Exception 1: the OAuth client at Google~~ (Google dropped 2026-12-29).
+- **Exception:** passkeys are user data (the private key lives on the user's device). They are stored in the database and covered by the CNPG backup. If the database is lost, everything else is rebuilt from code; only the passkeys are registered again.
 
 ## 14. Workloads
 
