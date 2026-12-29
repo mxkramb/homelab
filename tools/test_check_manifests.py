@@ -34,9 +34,10 @@ app = {
         ],
     },
 }
+app["spec"]["sources"][0]["helm"]["valueFiles"].append("$private/gitops/x/values.yaml")
 (src,) = list(cm.chart_sources(app))
 assert src["name"] == "argocd" and src["chart"] == "argo-cd" and src["version"] == "1.2.3"
-assert src["namespace"] == "argocd" and src["values"] == [cm.ROOT / "gitops/x/values.yaml"]
+assert src["namespace"] == "argocd" and src["values"] == [cm.ROOT / "gitops/x/values.yaml"], "private values skipped"
 
 assert cm.chart_args({"repo": "https://charts.example", "chart": "c"}) == ["c", "--repo", "https://charts.example"]
 assert cm.chart_args({"repo": "docker.io/envoyproxy", "chart": "gateway-helm"}) == \

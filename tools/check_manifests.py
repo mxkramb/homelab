@@ -76,6 +76,9 @@ def chart_sources(app):
             continue
         values = []
         for f in source.get("helm", {}).get("valueFiles", []):
+            # values from the private repo (domain names only) are not here; checked without them
+            if f.startswith("$private/"):
+                continue
             if not f.startswith("$values/"):
                 raise ValueError(f"{app['metadata']['name']}: value file {f} is not from this repo")
             values.append(ROOT / f.removeprefix("$values/"))
