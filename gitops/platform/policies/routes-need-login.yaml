@@ -1,0 +1,57 @@
+# A route to a UI without its own login is admitted only together with a login at the
+# Gateway: a SecurityPolicy of the same name and namespace that targets the route and
+# signs users in through Keycloak (OIDC). Apps with their own Keycloak login are listed.
+# So a rebuild or a new route never exposes a UI without login. The SecurityPolicy carries
+# sync wave -1, so Argo CD applies it first. Not covered: deleting the SecurityPolicy of
+# an existing route (Argo CD prunes both together when a route goes).
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: routes-need-login
+spec:
+  # resource.Get is Kyverno's own CEL library; a Kubernetes ValidatingAdmissionPolicy
+  # cannot look up other objects
+  autogen:
+    validatingAdmissionPolicy:
+      enabled: false
+  validationActions:
+    - Deny
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["gateway.networking.k8s.io"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["httproutes"]
+  variables:
+    - name: ownLogin
+      expression: >-
+        (object.metadata.namespace + '/' + object.metadata.name) in
+        ['argocd/argocd', 'keycloak/keycloak', 'monitoring/grafana']
+    - name: policy
+      expression: >-
+        variables.ownLogin ? {} : resource.Get('gateway.envoyproxy.io/v1alpha1',
+        'securitypolicies', object.metadata.namespace, object.metadata.name)
+  validations:
+    - expression: >-
+        variables.ownLogin ||
+        (has(variables.policy.spec) && has(variables.policy.spec.oidc) &&
+        variables.policy.spec.?targetRefs.orValue([]).exists(t,
+        t.kind == 'HTTPRoute' && t.name == object.metadata.name))
+      messageExpression: >-
+        'route ' + object.metadata.namespace + '/' + object.metadata.name +
+        ' needs a SecurityPolicy of the same name with oidc that targets it'
+---
+# The policy looks up SecurityPolicies (aggregated roles of Kyverno's controllers)
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: kyverno-read-securitypolicies
+  labels:
+    rbac.kyverno.io/aggregate-to-admission-controller: "true"
+    rbac.kyverno.io/aggregate-to-reports-controller: "true"
+    rbac.kyverno.io/aggregate-to-background-controller: "true"
+rules:
+  - apiGroups: ["gateway.envoyproxy.io"]
+    resources: ["securitypolicies"]
+    verbs: ["get", "list", "watch"]

@@ -54,6 +54,41 @@ data:
               id.token.claim: "true"
               access.token.claim: "true"
               userinfo.token.claim: "true"
+      # Envoy Gateway: signs users in for routes of UIs without their own login (SecurityPolicy
+      # per route, private repo). The access token carries groups and audience gateway; the
+      # Gateway checks both for routes limited to group admins.
+      - clientId: gateway
+        name: Gateway login
+        enabled: true
+        fullScopeAllowed: false
+        protocol: openid-connect
+        publicClient: false
+        secret: $(env:GATEWAY_CLIENT_SECRET)
+        standardFlowEnabled: true
+        directAccessGrantsEnabled: false
+        redirectUris:
+          - $(env:HOMEPAGE_URL)/oauth2/callback
+          - $(env:PROMETHEUS_URL)/oauth2/callback
+          - $(env:ALERTMANAGER_URL)/oauth2/callback
+        attributes:
+          post.logout.redirect.uris: $(env:HOMEPAGE_URL)/*##$(env:PROMETHEUS_URL)/*##$(env:ALERTMANAGER_URL)/*
+        protocolMappers:
+          - name: groups
+            protocol: openid-connect
+            protocolMapper: oidc-group-membership-mapper
+            config:
+              full.path: "false"
+              claim.name: groups
+              id.token.claim: "true"
+              access.token.claim: "true"
+              userinfo.token.claim: "true"
+          - name: audience
+            protocol: openid-connect
+            protocolMapper: oidc-audience-mapper
+            config:
+              included.client.audience: gateway
+              access.token.claim: "true"
+              id.token.claim: "false"
       # Argo CD: public client with PKCE (no secret to keep); the UI verifies at /pkce/verify,
       # the CLI (argocd login --sso) listens on localhost:8085
       - clientId: argocd

@@ -86,3 +86,25 @@ spec:
               kubernetes.io/metadata.name: homepage
       ports:
         - port: 9090
+---
+# Routes for Prometheus and Alertmanager (private repo, login at the Gateway): the
+# Gateway's proxies reach their web ports
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-gateway-to-prometheus-alertmanager
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values: [prometheus, alertmanager]
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway-system
+      ports:
+        - port: 9090
+        - port: 9093
