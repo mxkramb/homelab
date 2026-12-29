@@ -46,8 +46,15 @@ tools/ansible-run ansible pi5 -b -m script -a tools/keycloak-delete-temp-admin.s
 
 ## After step 7 (Keycloak)
 
-- Every UI signs in through Keycloak: Google, or a passkey when the internet is down.
+- Every UI signs in through Keycloak (its own login or the Gateway's): password now, Google once the OAuth client exists ([guide](../guides/google-login.md)), a passkey when the internet is down.
 - Keycloak keeps its own local users with passkeys, so sign-in works without Google. These are not break-glass: if Keycloak is down, they are down too.
+
+## Login at the Gateway (UIs without their own login)
+
+- Homepage, Prometheus and Alertmanager have no login of their own. Envoy Gateway signs users in through Keycloak (client `gateway`), one SecurityPolicy per route in the private repo. Homepage: any user of realm `homelab`. Prometheus and Alertmanager: group `admins` only (claim `groups` in the access token, audience `gateway`); others get 403.
+- Sign out of one of them: `https://<host>/oauth2/logout` (ends the Keycloak session too).
+- Kyverno policy `routes-need-login` refuses a route unless a SecurityPolicy of the same name with OIDC targets it. Exceptions are listed in the policy: Argo CD, Keycloak and Grafana (own Keycloak login), the HTTP-to-HTTPS redirect. A new UI with its own Keycloak login goes on that list.
+- If Keycloak cannot be reached or a SecurityPolicy is invalid, the route answers 500 (tested with an issuer that does not exist): it fails closed.
 
 ## Break-glass: Keycloak or the Gateway is down
 
