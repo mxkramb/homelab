@@ -1,6 +1,6 @@
 # Homepage substitutes {{HOMEPAGE_VAR_*}} and {{HOMEPAGE_FILE_*}} placeholders with values
 # from its environment, which holds the Proxmox token. Routes feed Homepage through their
-# gethomepage.dev annotations, so no annotation may carry such a placeholder: whoever can
+# gethomepage.dev annotations, so no annotation (any key, not only gethomepage.dev) may carry such a placeholder: whoever can
 # write a route must not be able to make Homepage print a secret.
 apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
@@ -22,5 +22,5 @@ spec:
   validations:
     - expression: >-
         !object.metadata.?annotations.orValue({}).exists(k,
-        k.startsWith('gethomepage.dev/') && object.metadata.annotations[k].contains('{{HOMEPAGE_'))
-      message: "gethomepage.dev annotations must not contain {{HOMEPAGE_ placeholders"
+        object.metadata.annotations[k].matches('\\{\\{\\s*HOMEPAGE_'))
+      message: "route annotations must not contain {{HOMEPAGE_ placeholders"
