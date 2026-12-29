@@ -21,6 +21,8 @@ configs:
     timeout.reconciliation: 180s
     # No web terminal into pods (default, stated explicitly)
     exec.enabled: "false"
+    # No local admin: sign in through Keycloak; break-glass is SSH plus kubeconfig (ADR 0006)
+    admin.enabled: "false"
     # Login via Keycloak (step 7): url and oidc.config name the domain, so they come from a
     # second values file in the private repo (gitops/argocd/values.yaml, see
     # gitops/apps/argocd.yaml). The bootstrap renders this file alone; Argo CD adds the

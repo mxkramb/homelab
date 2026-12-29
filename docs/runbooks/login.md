@@ -1,14 +1,10 @@
 # Runbook: sign in, and access without the login service
 
-## Argo CD until Keycloak is in place
+## Argo CD
 
-Argo CD has one local user, `admin`. Its password is generated at random on the first install and stored in the cluster, never in Git. Read it on the node:
+Argo CD has no local user: `admin` is switched off (`admin.enabled: "false"`, since 2026-12-29). Sign in through Keycloak. If the "Log in via Keycloak" button does nothing in a browser (seen in one browser; the request never leaves it), open `https://<argocd host>/auth/login` directly.
 
-```bash
-tools/ansible-run ansible pi5 -b -m shell -a 'kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath="{.data.password}" | base64 -d; echo'
-```
-
-After a rebuild the password is a new one. Nothing needs to be kept: read it again with the same command. The secret stays in place on purpose (owner decision, 2026-12-28); only admins on the node can read it.
+The Secret `argocd-initial-admin-secret` from the first install is still in the cluster but no longer opens anything. A fresh install has the admin switched off from the start; until Argo CD has synced itself with the private values (OIDC), use break-glass below.
 
 ## Users (realm homelab)
 
@@ -26,7 +22,6 @@ Signs in through Keycloak today: Grafana (group `admins` becomes Admin, everyone
 ## After step 7 (Keycloak)
 
 - Every UI signs in through Keycloak: Google, or a passkey when the internet is down.
-- The local Argo CD `admin` is switched off (`admin.enabled: "false"`). The initial secret goes with it.
 - Keycloak keeps its own local users with passkeys, so sign-in works without Google. These are not break-glass: if Keycloak is down, they are down too.
 
 ## Break-glass: Keycloak or the Gateway is down
