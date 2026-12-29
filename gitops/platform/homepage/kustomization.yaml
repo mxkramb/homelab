@@ -16,5 +16,7 @@ configMapGenerator:
       - config/widgets.yaml
       - config/bookmarks.yaml
       - config/docker.yaml
+      # Homepage copies every missing skeleton file at runtime and exits when it cannot
+      - config/proxmox.yaml
       - config/custom.css
       - config/custom.js
