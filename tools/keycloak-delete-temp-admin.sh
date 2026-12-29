@@ -3,11 +3,17 @@
 # master after a fresh install, signed in as the service account of keycloak-config-cli.
 # Does nothing if the user is gone. See docs/runbooks/login.md.
 set -euo pipefail
-S=$(kubectl -n keycloak get secret keycloak-config-cli-client -o jsonpath='{.data.client-secret}' | base64 -d)
-kubectl -n keycloak exec keycloak-0 -- env S="$S" bash -c '
+# The secret goes in over stdin, not as an argument of kubectl
+kubectl -n keycloak get secret keycloak-config-cli-client -o jsonpath='{.data.client-secret}' | base64 -d |
+kubectl -n keycloak exec -i keycloak-0 -- bash -c '
 set -euo pipefail
+IFS= read -r S || [ -n "$S" ]
 K=/opt/keycloak/bin/kcadm.sh; C="--config /tmp/sa.cfg"
 trap "rm -f /tmp/sa.cfg" EXIT
 $K config credentials $C --server http://localhost:8080 --realm master --client keycloak-config-cli --secret "$S" >/dev/null
-ID=$($K get users $C -r master -q username=temp-admin -q exact=true --fields id | grep "\"id\"" | cut -d\" -f4 || true)
-if [ -n "$ID" ]; then $K delete "users/$ID" $C -r master; echo "temp-admin deleted"; else echo "no temp-admin"; fi'
+lookup() { local out; out=$($K get users $C -r master -q username=temp-admin -q exact=true --fields id); printf "%s" "$out" | { grep "\"id\"" || true; } | cut -d\" -f4; }
+ID=$(lookup)
+if [ -z "$ID" ]; then echo "no temp-admin"; exit 0; fi
+$K delete "users/$ID" $C -r master
+[ -z "$(lookup)" ] || { echo "temp-admin still there" >&2; exit 1; }
+echo "temp-admin deleted"'
