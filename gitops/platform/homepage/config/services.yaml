@@ -1,7 +1,7 @@
 # Services with a route come from HTTPRoute annotations (gethomepage.dev/*). Listed here:
 # the hosts, with CPU and memory as used/total (the kubernetes info widget shows free
-# memory only). Proxmox URL and API token come from Secret homepage-proxmox (private
-# repo, SOPS); the token is read-only (role PVEAuditor).
+# memory only); custom.js draws these as bars. Proxmox URL and API token come from
+# Secret homepage-proxmox (private repo, SOPS); the token is read-only (role PVEAuditor).
 - Hosts:
     - Pi 5:
         icon: raspberry-pi.png
@@ -53,7 +53,9 @@
               - field: data.0.maxmem
                 label: RAM total
                 format: bytes
+          # VMs and LXC running/total; CPU and RAM come from the bars (custom.js)
           - type: proxmox
+            fields: ["vms", "lxc"]
             url: "{{HOMEPAGE_VAR_PROXMOX_URL}}"
             username: "{{HOMEPAGE_VAR_PROXMOX_TOKEN_ID}}"
             password: "{{HOMEPAGE_VAR_PROXMOX_TOKEN_SECRET}}"
