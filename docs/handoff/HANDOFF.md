@@ -35,7 +35,7 @@ As of: 2026-12-30
 
 Done 2026-12-30: owner created buckets and keys (Garage v2.6.0, TrueNAS community app) and set both keys in `gitops/backup-s3/` (private repo, applied by no app yet). Tested from a throwaway rclone pod on the Pi 5: each key writes, reads and deletes in its bucket, is refused on the other bucket and cannot create buckets; the Velero key works as an AWS credentials file. The S3 API is the app's second port, plain `http`, region `garage`; the other ports are RPC, web endpoint and the web UI. The Garage image has no shell: CLI via `docker exec` (guide step 1). Not checked by the agent: snapshot task and quotas on the NAS.
 
-1. Owner decisions: the endpoint name (the NAS's host name or a DNS alias for Garage) and TLS in front of the S3 API, since it is plain `http` and CNPG backups are not encrypted client-side.
+1. Owner decision 2026-12-30: the endpoint is a DNS alias for Garage in the home DNS (an AdGuard rewrite to the NAS), so Garage can move without a repo change; the name goes to the private repo. Checked from the Pi 5: resolves, S3 answers 403 without a key. Not yet checked from a pod (CoreDNS forwards to the home DNS). Open owner decision: TLS in front of the S3 API, since it is plain `http` and CNPG backups are not encrypted client-side.
 2. Then CloudNativePG backup to S3 (Keycloak database, includes passkeys; CNPG 1.31 points to the Barman Cloud plugin), Velero with node agent, restore rehearsal with time recorded.
 
 Open, later:
