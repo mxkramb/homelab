@@ -87,12 +87,101 @@ Then tell the agent, from the Garage app settings or `garage.toml`:
 
 All three are private and go to the private repository only.
 
-The agent then checks both keys from the Pi 5 (write, read and delete a test object, and that each key is refused on the other bucket) and sets up CloudNativePG backups and Velero.
+The agent then checks both keys from the Pi 5 (write, read and delete a test object, and that each key is refused on the other bucket).
+
+## 4. TLS in front of the S3 API
+
+Garage speaks plain HTTP. A small Caddy app on the NAS takes TLS in front of it (ADR 0015). Caddy runs its own small CA (`tls internal`): it issues and renews the certificate by itself, with no token and no internet access. The clients trust exactly that CA's root certificate, which is public and goes into the repository. About 20 minutes.
+
+The commands use `garage.home.arpa` as the DNS alias for Garage and `30443` as the HTTPS port; replace them if yours differ.
+
+### 4.1 Find Garage's network
+
+In the NAS shell (`System` → `Shell`):
+
+```bash
+c=$(sudo docker ps --format '{{.Names}}' | grep -i garage | head -1) && sudo docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}}{{"\n"}}{{end}}' "$c"
+```
+
+It prints the network of the Garage app, usually `ix-garage_default`. Caddy joins it and reaches Garage as `garage:30188` (service name and container port); if the S3 port in the Garage app is not `30188`, use that one.
+
+### 4.2 Dataset and Caddyfile
+
+`Datasets` → the apps pool → `Add Dataset`: name `garage-tls`, preset `Apps`. Then in the NAS shell, with the dataset's path:
+
+```bash
+D=/mnt/<pool>/garage-tls && sudo install -d -o 568 -g 568 "$D/data" && sudo tee "$D/Caddyfile" >/dev/null <<'EOF'
+{
+	admin off
+	auto_https disable_redirects
+	skip_install_trust
+	servers {
+		protocols h1 h2
+	}
+	pki {
+		ca local {
+			name "Homelab Garage CA"
+		}
+	}
+}
+
+garage.home.arpa:8443 {
+	tls internal
+	reverse_proxy garage:30188
+}
+EOF
+```
+
+### 4.3 Install the app
+
+`Apps` → `Discover Apps` → the menu (⋮) → `Install via YAML`. Name `garage-tls`, content (replace `<pool>` and, if 4.1 printed another name, the network):
+
+```yaml
+services:
+  caddy:
+    image: caddy:2.11.9@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7
+    restart: unless-stopped
+    user: "568:568"
+    read_only: true
+    # NET_BIND_SERVICE only stays in the bounding set: the image's binary carries it as a
+    # file capability and would not start otherwise; no-new-privileges keeps it unused.
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
+    ports:
+      - "30443:8443"
+    volumes:
+      - /mnt/<pool>/garage-tls/Caddyfile:/etc/caddy/Caddyfile:ro
+      - /mnt/<pool>/garage-tls/data:/data
+    tmpfs:
+      - /config:uid=568,gid=568
+    networks: [garage]
+networks:
+  garage:
+    external: true
+    name: ix-garage_default
+```
+
+### 4.4 Check and hand over
+
+```bash
+D=/mnt/<pool>/garage-tls && sudo curl -s -o /dev/null -w '%{http_code}\n' --cacert "$D/data/caddy/pki/authorities/local/root.crt" --resolve garage.home.arpa:30443:127.0.0.1 https://garage.home.arpa:30443/ && sudo cat "$D/data/caddy/pki/authorities/local/root.crt"
+```
+
+`403` means TLS and the proxy work (Garage refuses requests without a key). `502` means Caddy does not reach Garage: check network, name and port from 4.1. Paste the printed certificate (`-----BEGIN CERTIFICATE-----` to `-----END CERTIFICATE-----`) into the chat: it is the public root, not a secret. Never hand over `root.key` or anything else from `data/`.
+
+The agent checks the HTTPS endpoint from the Pi 5 with that root, including the post-quantum key exchange.
+
+### 4.5 Close plain HTTP
+
+Only after the agent's check: `Apps` → Garage → `Edit` → the S3 API port → set its bind mode from publish to expose (only reachable by other containers; the label may read `Expose port for inter-container communication`). Leave the other ports as they are. The agent then checks that `http://garage.home.arpa:30188` no longer answers from the Pi 5.
+
+Caddy is not watched by Renovate (it lives on the NAS, not in the repository): update it with the NAS's other apps, by tag and digest from Docker Hub.
 
 ## Limits
 
 - CloudNativePG backups are not encrypted client-side (requirements, section 8). Whoever can read Garage's data directory on the NAS can read the databases, including password hashes. They therefore stay on the NAS in the home network; an off-site copy needs its own encryption.
-- If the S3 endpoint is plain `http`, the database backups also cross the home network unencrypted (Wi-Fi only protects the radio link). The S3 signature never sends the secret key itself. TLS in front of Garage closes this; decided once the endpoint is known.
+- Without step 4 the database backups cross the home network unencrypted (Wi-Fi only protects the radio link); the S3 signature never sends the secret key itself. With step 4 they travel over TLS; whoever has a shell on the NAS can still read them, and Caddy's CA key lies on the NAS too.
 - Velero encrypts volume data with Kopia (AES-256-GCM); its repository password is a separate SOPS secret the agent generates.
 
 ## Revoke
