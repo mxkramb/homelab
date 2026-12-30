@@ -4,6 +4,7 @@ namespace: keycloak
 resources:
   - database.yaml
   - scheduled-backup.yaml
+  - pod-monitor.yaml
   - keycloak.yaml
   - network-policy.yaml
   - realm.yaml
