@@ -1,0 +1,10 @@
+# The node agent reads pod volumes from the host (hostPath /var/lib/kubelet/pods), which
+# Pod Security "restricted" and "baseline" forbid. The private app velero-backup-target
+# creates the namespace first; this sets its labels.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: velero
+  labels:
+    pod-security.kubernetes.io/enforce: privileged
+    pod-security.kubernetes.io/warn: baseline

@@ -1,0 +1,35 @@
+# Velero (gitops/platform/velero/values.yaml): cluster backup to S3 on the NAS, plus the
+# namespace labels and the volume policy from gitops/platform/velero/resources. Target, key
+# and repository password come from the private app velero-backup-target.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: velero
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-10"
+spec:
+  project: default
+  sources:
+    - repoURL: https://vmware-tanzu.github.io/helm-charts
+      chart: velero
+      targetRevision: 12.2.6
+      helm:
+        releaseName: velero
+        valueFiles:
+          - $values/gitops/platform/velero/values.yaml
+    - repoURL: git@github.com:mxkramb/homelab.git
+      targetRevision: main
+      ref: values
+    - repoURL: git@github.com:mxkramb/homelab.git
+      targetRevision: main
+      path: gitops/platform/velero/resources
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: velero
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true

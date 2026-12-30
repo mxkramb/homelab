@@ -95,6 +95,11 @@
       matchPackageNames: ['cloudnative-pg', 'ghcr.io/cloudnative-pg/cloudnative-pg'],
     },
     {
+      // Chart, server image and AWS plugin move together (the plugin's minor follows Velero's)
+      groupName: 'velero',
+      matchPackageNames: ['velero', 'docker.io/velero/velero', 'docker.io/velero/velero-plugin-for-aws'],
+    },
+    {
       // Release manifest, plugin image and sidecar image share one version
       groupName: 'plugin-barman-cloud',
       matchPackageNames: [

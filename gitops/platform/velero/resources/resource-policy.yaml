@@ -1,0 +1,43 @@
+# Volumes Velero skips, so the backup holds only data that exists nowhere else:
+# - local-scratch: disposable by definition (downloads, caches; ADR 0013)
+# - SMB shares on the NAS: protected by ZFS snapshots there
+# - emptyDir: scratch space of a pod
+# - CloudNativePG data and WAL volumes: backed up by the Barman Cloud plugin
+# - Prometheus: metrics, recreated after a loss
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: volume-policy
+  namespace: velero
+data:
+  policy.yaml: |
+    version: v1
+    volumePolicies:
+      - conditions:
+          storageClass: [local-scratch]
+        action:
+          type: skip
+      - conditions:
+          csi:
+            driver: smb.csi.k8s.io
+        action:
+          type: skip
+      - conditions:
+          volumeTypes: [emptyDir]
+        action:
+          type: skip
+      - conditions:
+          pvcLabels:
+            cnpg.io/pvcRole: PG_DATA
+        action:
+          type: skip
+      - conditions:
+          pvcLabels:
+            cnpg.io/pvcRole: PG_WAL
+        action:
+          type: skip
+      - conditions:
+          pvcLabels:
+            app.kubernetes.io/name: prometheus
+        action:
+          type: skip

@@ -1,0 +1,92 @@
+# Velero (step 6): Kubernetes objects of all namespaces and the content of volumes (node
+# agent, Kopia), daily to bucket k8s-velero on Garage. The backup target, its key and the
+# Kopia repository password are in the private repo (app velero-backup-target), because the
+# target names the endpoint. Databases are backed up by CloudNativePG, not here.
+image:
+  repository: docker.io/velero/velero
+  # renovate: datasource=docker depName=docker.io/velero/velero
+  tag: v1.18.3@sha256:b839e52bc2c69eb3b5a84b010b8b3c7f714f3c5ef50b77ec7770a382a8f2e0ab
+
+initContainers:
+  - name: velero-plugin-for-aws
+    # renovate: datasource=docker depName=docker.io/velero/velero-plugin-for-aws
+    image: docker.io/velero/velero-plugin-for-aws:v1.14.5@sha256:10e721576fcdad8b3cf2824015f8bab859d86282bb70f4492be80bec00ff5d84
+    volumeMounts:
+      - mountPath: /target
+        name: plugins
+    securityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop: [ALL]
+
+# Argo CD applies the chart's crds/ itself; the upgrade job would need another image
+upgradeCRDs: false
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65532
+  runAsGroup: 65532
+  fsGroup: 65532
+  seccompProfile:
+    type: RuntimeDefault
+containerSecurityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: [ALL]
+
+resources:
+  requests:
+    cpu: 20m
+    memory: 96Mi
+  limits:
+    memory: 512Mi
+
+credentials:
+  # Secret velero-s3 (key "cloud", an AWS credentials file) from the private repo
+  existingSecret: velero-s3
+
+snapshotsEnabled: false
+
+configuration:
+  # The BackupStorageLocation "default" comes from the private repo
+  backupStorageLocation: []
+  volumeSnapshotLocation: []
+  uploaderType: kopia
+  defaultVolumesToFsBackup: true
+
+deployNodeAgent: true
+nodeAgent:
+  resources:
+    requests:
+      cpu: 20m
+      memory: 96Mi
+    limits:
+      memory: 1Gi
+
+metrics:
+  enabled: true
+  serviceMonitor:
+    enabled: true
+  nodeAgentPodMonitor:
+    enabled: true
+
+schedules:
+  daily:
+    # 01:30 UTC, after the database backups and before the k3s upgrade and reboot windows
+    schedule: "30 1 * * *"
+    useOwnerReferencesInBackup: false
+    template:
+      ttl: 720h
+      storageLocation: default
+      includedNamespaces: ["*"]
+      # Secrets would land unencrypted in the bucket (among them Argo CD's SOPS key); they
+      # come from Git (SOPS) or are created again by their operators
+      excludedResources: [secrets]
+      snapshotVolumes: false
+      defaultVolumesToFsBackup: true
+      # Volumes that are not backed up: resources/resource-policy.yaml
+      resourcePolicy:
+        kind: configmap
+        name: volume-policy
