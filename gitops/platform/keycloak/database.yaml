@@ -1,7 +1,9 @@
 # PostgreSQL for Keycloak. CloudNativePG creates database and owner "app" and the Secret
 # keycloak-db-app with the credentials, so no password lives in Git.
-# Not backed up yet: backup to S3 comes with step 6. Realm and users are code
-# (keycloak-config-cli), so a loss costs only passkeys and sessions.
+# Backed up by the Barman Cloud plugin: WAL continuously, a base backup daily
+# (scheduled-backup.yaml), to the ObjectStore garage. That object names the endpoint, so it
+# lives in the private repo (app keycloak-db-backup) with the S3 key. Realm and users are
+# code (keycloak-config-cli); the backup keeps passkeys and sessions.
 apiVersion: postgresql.cnpg.io/v1
 kind: Cluster
 metadata:
@@ -17,6 +19,11 @@ spec:
     parameters:
       shared_buffers: 64MB
       max_connections: "50"
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: garage
   resources:
     requests:
       cpu: 20m

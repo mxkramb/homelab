@@ -1,0 +1,45 @@
+# Barman Cloud plugin for CloudNativePG (ADR 0006, step 6): backs up the PostgreSQL clusters
+# to S3 (Garage on the NAS). Official release manifest, namespace cnpg-system, certificates
+# for the operator link from cert-manager. The plugin injects its sidecar into every
+# database pod that uses it, so the sidecar image is pinned by digest here too: the
+# require-image-digest policy would deny the database pod otherwise.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  # renovate: datasource=github-releases depName=cloudnative-pg/plugin-barman-cloud
+  - https://github.com/cloudnative-pg/plugin-barman-cloud/releases/download/v0.16.0/manifest.yaml
+images:
+  - name: ghcr.io/cloudnative-pg/plugin-barman-cloud
+    newTag: v0.16.0
+    digest: sha256:6404a416718bd7aad943c67a25a7bb20d0558b43edfeab0bf167f013ca435882
+patches:
+  - target:
+      kind: Deployment
+      name: barman-cloud
+    patch: |-
+      # Upstream reads the sidecar image (tag only) from a generated Secret. The test ops
+      # make the build fail if upstream moves these entries.
+      - op: test
+        path: /spec/template/spec/containers/0/env/0/name
+        value: SIDECAR_IMAGE
+      - op: replace
+        path: /spec/template/spec/containers/0/env/0
+        value:
+          name: SIDECAR_IMAGE
+          # renovate: datasource=docker depName=ghcr.io/cloudnative-pg/plugin-barman-cloud-sidecar
+          value: ghcr.io/cloudnative-pg/plugin-barman-cloud-sidecar:v0.16.0@sha256:c669259e20ed1e11fad821f735c396c19d929985aa05b9544b13ecc8b5a386d0
+      # Upstream ships debug logging
+      - op: test
+        path: /spec/template/spec/containers/0/args/6
+        value: --log-level=debug
+      - op: replace
+        path: /spec/template/spec/containers/0/args/6
+        value: --log-level=info
+      - op: replace
+        path: /spec/template/spec/containers/0/resources
+        value:
+          requests:
+            cpu: 10m
+            memory: 32Mi
+          limits:
+            memory: 128Mi

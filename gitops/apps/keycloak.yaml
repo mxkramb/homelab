@@ -1,6 +1,6 @@
 # Keycloak (gitops/platform/keycloak, ADR 0006): one instance run by the operator, its
 # database by CloudNativePG. The host name is a Secret from the private repo; the route
-# lives there too.
+# lives there too, as does the backup target (ObjectStore garage, private app keycloak-db-backup).
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -15,6 +15,10 @@ spec:
     - repoURL: git@github.com:mxkramb/homelab.git
       targetRevision: main
       path: gitops/platform/keycloak/secrets
+    # CA of the backup endpoint (ADR 0015) for the database backups
+    - repoURL: git@github.com:mxkramb/homelab.git
+      targetRevision: main
+      path: gitops/platform/garage-ca
   destination:
     server: https://kubernetes.default.svc
     namespace: keycloak

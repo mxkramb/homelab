@@ -1,0 +1,26 @@
+# Barman Cloud plugin (gitops/platform/barman-cloud): backups of the CloudNativePG clusters
+# to S3. After the CloudNativePG operator and cert-manager, before the databases use it.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: barman-cloud
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-10"
+spec:
+  project: default
+  source:
+    repoURL: git@github.com:mxkramb/homelab.git
+    targetRevision: main
+    path: gitops/platform/barman-cloud
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: cnpg-system
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=false
+      # The ObjectStore CRD is too large for the last-applied annotation
+      - ServerSideApply=true

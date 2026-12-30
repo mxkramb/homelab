@@ -95,6 +95,15 @@
       matchPackageNames: ['cloudnative-pg', 'ghcr.io/cloudnative-pg/cloudnative-pg'],
     },
     {
+      // Release manifest, plugin image and sidecar image share one version
+      groupName: 'plugin-barman-cloud',
+      matchPackageNames: [
+        'cloudnative-pg/plugin-barman-cloud',
+        'ghcr.io/cloudnative-pg/plugin-barman-cloud',
+        'ghcr.io/cloudnative-pg/plugin-barman-cloud-sidecar',
+      ],
+    },
+    {
       // The 3-day wait needs a release date. The AWS mirror and GHCR report none, so their
       // updates would wait forever. Look the same images up on Docker Hub, which has dates;
       // the digests are identical (checked 2026-12-21). CI checks that every dependency has

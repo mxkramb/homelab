@@ -3,6 +3,7 @@ kind: Kustomization
 namespace: keycloak
 resources:
   - database.yaml
+  - scheduled-backup.yaml
   - keycloak.yaml
   - network-policy.yaml
   - realm.yaml

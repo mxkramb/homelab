@@ -1,0 +1,11 @@
+# Root of the CA in front of Garage's S3 API (ADR 0015) as a Secret for the database
+# backups in namespace keycloak (ObjectStore endpointCA). Public, so it lives here.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: keycloak
+generatorOptions:
+  disableNameSuffixHash: true
+secretGenerator:
+  - name: garage-ca
+    files:
+      - root.crt
