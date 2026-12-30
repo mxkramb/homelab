@@ -9,7 +9,7 @@ Backups go to Garage, the S3 store that already runs on the NAS (requirements, s
 
 The owner sets this up once; the agent never sees a secret key. About 15 minutes.
 
-Commands follow the Garage v2 documentation of late 2026 and were not run against the owner's Garage; the TrueNAS labels may differ slightly between versions. If `garage --version` reports 1.x, the commands are the same except where noted.
+Commands follow the Garage v2 documentation of late 2026 and were not run against the owner's Garage (step 1 is from the owner's first try: the image has no shell); the TrueNAS labels may differ slightly between versions. If `garage --version` reports 1.x, the commands are the same except where noted.
 
 ## 0. Snapshots first
 
@@ -22,15 +22,15 @@ Garage has no object lock: whoever holds a key with write access can delete what
 
 A snapshot rolls back all of Garage, every bucket at once; it is the last resort, not the normal restore path. Skip this step if such a task already exists.
 
-## 1. Open a shell in Garage
+## 1. Reach the Garage CLI
 
-`Apps` → Garage → `Workloads` → the shell icon of the Garage container. Check that the CLI works:
+The Garage image holds only the `/garage` binary, no shell, so the app's container shell fails with `stat /bin/sh: no such file or directory`. Run the CLI from the NAS itself instead: `System` → `Shell` (or SSH as the admin user), then:
 
 ```bash
-garage status
+c=$(sudo docker ps --format '{{.Names}}' | grep -i garage | head -1) && echo "$c" && garage() { sudo docker exec "$c" /garage "$@"; } && garage status
 ```
 
-If the command is not found, try `/garage status`, and use `/garage` in the steps below.
+It prints the container name and the node status. The function `garage` lasts for this shell session; open a new shell and run the line again if needed.
 
 ## 2. Create buckets and keys
 
@@ -97,4 +97,4 @@ The agent then checks both keys from the Pi 5 (write, read and delete a test obj
 
 ## Revoke
 
-In the Garage shell: `garage key delete --yes <name>` removes a key at once; the bucket and its backups stay. Create a new key, allow it on the bucket, and set it again with step 3.
+In the NAS shell with the function from step 1: `garage key delete --yes <name>` removes a key at once; the bucket and its backups stay. Create a new key, allow it on the bucket, and set it again with step 3.
