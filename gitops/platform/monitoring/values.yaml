@@ -109,10 +109,21 @@ alertmanager:
     route:
       group_by: [namespace, alertname]
       receiver: telegram
+      # How often a still-firing alert is sent again: daily by default (warning), more often
+      # when critical, every three days for info. The chart's default is 12h for everything.
+      repeat_interval: 24h
       routes:
         - receiver: "null"
           matchers:
             - alertname =~ "Watchdog|InfoInhibitor"
+        - receiver: telegram
+          repeat_interval: 12h
+          matchers:
+            - severity = "critical"
+        - receiver: telegram
+          repeat_interval: 72h
+          matchers:
+            - severity = "info"
     receivers:
       - name: "null"
       - name: telegram
