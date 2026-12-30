@@ -157,6 +157,7 @@ Findings (k3s v1.37.4+k3s1, collection 1.3.0, see `ansible/README.md`):
 - Garage already runs on TrueNAS. The **owner** creates buckets and keys ([guide](guides/truenas-garage-backup.md): `k8s-cnpg` and `k8s-velero`, one key each, quotas, ZFS snapshots of Garage's dataset since Garage has no object lock); the keys are encrypted with SOPS in the private repository (`gitops/backup-s3/`).
 - CloudNativePG with backup to S3, Velero with node agent.
 - Restore rehearsal: delete a namespace, restore it from backup, record the time.
+  - Result (2026-12-30): CloudNativePG backs up the Keycloak database with the Barman Cloud plugin (WAL continuously, base backup daily, [runbook](runbooks/postgres-backup.md)); restore into a throwaway cluster ready in 49 s, data identical. Velero 1.18.3 (chart 12.2.6, `gitops/platform/velero/`) with node agent and Kopia, daily, Secrets excluded, scratch, SMB, `emptyDir`, database and Prometheus volumes skipped ([runbook](runbooks/velero.md)); namespace deleted and restored in 12 s, volume byte-identical. Alerts for both in `gitops/platform/monitoring/resources/backups.yaml`.
 
 ## Step 7: Login
 
