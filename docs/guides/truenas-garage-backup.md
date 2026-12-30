@@ -65,7 +65,7 @@ Each shows exactly one key with read, write and owner.
 
 `garage key create` prints the key ID (starts with `GK`) and the secret key. If the secret shows as redacted, `garage key info --show-secret <name>` prints it. Copy them straight into the prompts below, not into the chat or a file.
 
-The agent prepared two SOPS-encrypted Secrets with placeholders in the private repository, in `gitops/backup-s3/`. Run from the private repository; the values go in via stdin, never as arguments, and must be JSON, so `python3` encodes them.
+The agent prepared two SOPS-encrypted Secrets with placeholders in the private repository, in `gitops/backup-s3/`. Run both commands from the private repository (`cd ../homelab-private` first if you are in this one; elsewhere `tools/wz` cannot see the files); the values go in via stdin, never as arguments, and must be JSON, so `python3` encodes them.
 
 CloudNativePG:
 
