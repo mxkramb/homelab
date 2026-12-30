@@ -33,9 +33,10 @@ As of: 2026-12-30
 
 **Step 6 (backup)**, plan in `docs/implementation-plan.md`. Guide written 2026-12-30: `docs/guides/truenas-garage-backup.md`.
 
-1. Owner: follow the guide on TrueNAS (snapshot task on Garage's dataset, buckets and keys `k8s-cnpg` and `k8s-velero`, quotas), set both keys with the guide's commands into `gitops/backup-s3/cnpg-s3.sops.yaml` and `velero-s3.sops.yaml` in the private repo (placeholders today, applied by no app), then tell the agent endpoint host and port, `http` or `https`, and region.
-2. Agent: test both keys from the Pi 5 (put, get, delete; each refused on the other bucket); decide with the owner on TLS if the endpoint is plain `http` (CNPG backups are not encrypted client-side).
-3. Then CloudNativePG backup to S3 (Keycloak database, includes passkeys; CNPG 1.31 points to the Barman Cloud plugin), Velero with node agent, restore rehearsal with time recorded.
+Done 2026-12-30: owner created buckets and keys (Garage v2.6.0, TrueNAS community app) and set both keys in `gitops/backup-s3/` (private repo, applied by no app yet). Tested from a throwaway rclone pod on the Pi 5: each key writes, reads and deletes in its bucket, is refused on the other bucket and cannot create buckets; the Velero key works as an AWS credentials file. The S3 API is the app's second port, plain `http`, region `garage`; the other ports are RPC, web endpoint and the web UI. The Garage image has no shell: CLI via `docker exec` (guide step 1). Not checked by the agent: snapshot task and quotas on the NAS.
+
+1. Owner decisions: the endpoint name (the NAS's host name or a DNS alias for Garage) and TLS in front of the S3 API, since it is plain `http` and CNPG backups are not encrypted client-side.
+2. Then CloudNativePG backup to S3 (Keycloak database, includes passkeys; CNPG 1.31 points to the Barman Cloud plugin), Velero with node agent, restore rehearsal with time recorded.
 
 Open, later:
 - Passkeys in Keycloak (owner decision 2026-12-29: later). Agent: enable as code in `realm.yaml`, check whether Keycloak's login form offers passkeys directly; owner registers one in the account console and tests.
