@@ -154,7 +154,7 @@ Findings (k3s v1.37.4+k3s1, collection 1.3.0, see `ansible/README.md`):
 
 ## Step 6: Data and backup
 
-- Garage already runs on TrueNAS. The **owner** creates bucket and key (guide included); the key is encrypted with SOPS.
+- Garage already runs on TrueNAS. The **owner** creates buckets and keys ([guide](guides/truenas-garage-backup.md): `k8s-cnpg` and `k8s-velero`, one key each, quotas, ZFS snapshots of Garage's dataset since Garage has no object lock); the keys are encrypted with SOPS in the private repository (`gitops/backup-s3/`).
 - CloudNativePG with backup to S3, Velero with node agent.
 - Restore rehearsal: delete a namespace, restore it from backup, record the time.
 

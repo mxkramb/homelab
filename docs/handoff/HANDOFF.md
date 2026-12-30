@@ -1,6 +1,6 @@
 # Handoff
 
-As of: 2026-12-29
+As of: 2026-12-30
 
 ## Where we are
 
@@ -31,7 +31,11 @@ As of: 2026-12-29
 
 ## Next step
 
-**Step 6 (backup)**, plan in `docs/implementation-plan.md`. First the owner creates the Garage bucket and key on TrueNAS (the agent writes the guide first); key into SOPS in the private repo. Then CloudNativePG backup to S3 (Keycloak database, includes passkeys), Velero with node agent, restore rehearsal with time recorded.
+**Step 6 (backup)**, plan in `docs/implementation-plan.md`. Guide written 2026-12-30: `docs/guides/truenas-garage-backup.md`.
+
+1. Owner: follow the guide on TrueNAS (snapshot task on Garage's dataset, buckets and keys `k8s-cnpg` and `k8s-velero`, quotas), set both keys with the guide's commands into `gitops/backup-s3/cnpg-s3.sops.yaml` and `velero-s3.sops.yaml` in the private repo (placeholders today, applied by no app), then tell the agent endpoint host and port, `http` or `https`, and region.
+2. Agent: test both keys from the Pi 5 (put, get, delete; each refused on the other bucket); decide with the owner on TLS if the endpoint is plain `http` (CNPG backups are not encrypted client-side).
+3. Then CloudNativePG backup to S3 (Keycloak database, includes passkeys; CNPG 1.31 points to the Barman Cloud plugin), Velero with node agent, restore rehearsal with time recorded.
 
 Open, later:
 - Passkeys in Keycloak (owner decision 2026-12-29: later). Agent: enable as code in `realm.yaml`, check whether Keycloak's login form offers passkeys directly; owner registers one in the account console and tests.
@@ -86,6 +90,7 @@ History:
      - Argo CD tile on Homepage opens `/auth/login` (the login button does nothing in Brave; owner confirmed it works).
    - Step 7 is done except passkeys.
    - Next: step 6 (backup).
+   - 2026-12-30: Garage guide for step 6 written, placeholder Secrets `cnpg-s3` (namespace keycloak) and `velero-s3` (namespace velero) in the private repo; the guide's `sops set` commands tested on throwaway copies (values with quotes and backslashes survive). The commands for the Garage CLI follow the v2 docs and are not run against the owner's Garage. Removed the leftover Google placeholder Secret `keycloak-google-idp` from the private repo (the handoff already said it was gone; nothing referenced it, Argo CD prunes it).
 1. Steps 4 and 5 notes (CI checks: no `gh` on the admin machine; the owner checks or the agent uses the browser on request).
    - Renovate is self-hosted (ADR 0012, owner decision 2026-12-21): CronJob in step 5 with an own GitHub App; the hosted Mend app is not used. Merge policy: patches, minors and vulnerability fixes merge themselves after CI, majors, Argo CD minors and k3s minors as pull requests.
    - Recovery of a broken Argo CD: `docs/runbooks/argocd-recovery.md`, `ansible/argocd.yml -e argocd_reinstall=true` (tested on the running cluster).
