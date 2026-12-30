@@ -35,13 +35,18 @@ containerSecurityContext:
   readOnlyRootFilesystem: true
   capabilities:
     drop: [ALL]
-# Read-only root: Kopia writes its repository config to /udmrepo
+# Read-only root: Kopia writes its repository config to /udmrepo and its cache to /.cache
 extraVolumes:
   - name: udmrepo
     emptyDir: {}
+  - name: kopia-cache
+    emptyDir:
+      sizeLimit: 1Gi
 extraVolumeMounts:
   - name: udmrepo
     mountPath: /udmrepo
+  - name: kopia-cache
+    mountPath: /.cache
 
 resources:
   requests:
