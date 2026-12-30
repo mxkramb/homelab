@@ -134,6 +134,8 @@ EOF
 
 ### 4.3 Install the app
 
+Only once 4.2 is done: if the Caddyfile is missing when the app starts, Docker creates it as an empty directory owned by root and the start fails (`not a directory`). Then stop the app, remove the empty directories with `sudo rmdir`, repeat 4.2 and start the app again.
+
 `Apps` → `Discover Apps` → the menu (⋮) → `Install via YAML`. Name `garage-tls`, content (replace `<pool>` and, if 4.1 printed another name, the network):
 
 ```yaml
