@@ -1,0 +1,49 @@
+# Database backups by the Barman Cloud plugin (CloudNativePG, step 6). Metrics come from
+# each database's PodMonitor (for example gitops/platform/keycloak/pod-monitor.yaml).
+# Base backups run daily, WAL is archived continuously.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: backups
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  groups:
+    - name: backups
+      rules:
+        - alert: PostgresBackupTooOld
+          # Daily schedule plus two hours of slack; a database that was never backed up
+          # reports 0 and fires too
+          expr: time() - barman_cloud_cloudnative_pg_io_last_available_backup_timestamp > 26 * 3600
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "No base backup of {{ $labels.namespace }}/{{ $labels.pod }} for more than 26 hours"
+            runbook_url: https://github.com/mxkramb/homelab/blob/main/docs/runbooks/postgres-backup.md
+        - alert: PostgresBackupFailed
+          expr: barman_cloud_cloudnative_pg_io_last_failed_backup_timestamp > barman_cloud_cloudnative_pg_io_last_available_backup_timestamp
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "The last base backup of {{ $labels.namespace }}/{{ $labels.pod }} failed"
+            runbook_url: https://github.com/mxkramb/homelab/blob/main/docs/runbooks/postgres-backup.md
+        - alert: PostgresWALArchivingFailing
+          # WAL that is not archived is lost for point-in-time recovery and fills the disk
+          expr: cnpg_pg_stat_archiver_last_failed_time > cnpg_pg_stat_archiver_last_archived_time
+          for: 15m
+          labels:
+            severity: critical
+          annotations:
+            summary: "WAL archiving of {{ $labels.namespace }}/{{ $labels.pod }} fails"
+            runbook_url: https://github.com/mxkramb/homelab/blob/main/docs/runbooks/postgres-backup.md
+        - alert: PostgresBackupNoMetrics
+          # Without these metrics the alerts above stay silent
+          expr: absent(barman_cloud_cloudnative_pg_io_last_available_backup_timestamp)
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: Prometheus gets no backup metrics from any database
+            runbook_url: https://github.com/mxkramb/homelab/blob/main/docs/runbooks/postgres-backup.md

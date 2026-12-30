@@ -142,6 +142,7 @@ Renovate (`renovate.json5`) keeps every pin current: 3 days wait after a release
 | Repair a node after an OS update (kernel rollback, reflash) | [runbook](docs/runbooks/node-updates.md) |
 | A node on Wi-Fi stops answering on its address | [runbook](docs/runbooks/node-wifi.md) |
 | Sign in to Argo CD, access when the login service is down | [runbook](docs/runbooks/login.md) |
+| A database backup fails | [runbook](docs/runbooks/postgres-backup.md) |
 | Delete the cluster | `tools/ansible-run ansible-playbook ansible/reset.yml -e reset_confirm=<node>` |
 
 Details in [ansible/README.md](ansible/README.md).
