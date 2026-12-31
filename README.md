@@ -141,6 +141,7 @@ Renovate (`renovate.json5`) keeps every pin current: 3 days wait after a release
 | Repair a broken Argo CD | [runbook](docs/runbooks/argocd-recovery.md) |
 | Repair a node after an OS update (kernel rollback, reflash) | [runbook](docs/runbooks/node-updates.md) |
 | A node on Wi-Fi stops answering on its address | [runbook](docs/runbooks/node-wifi.md) |
+| Shut down or start a node with its power button, SSH from your own shell | [runbook](docs/runbooks/node-power.md) |
 | Sign in to Argo CD, access when the login service is down | [runbook](docs/runbooks/login.md) |
 | A database backup fails | [runbook](docs/runbooks/postgres-backup.md) |
 | Velero backups, restore a namespace | [runbook](docs/runbooks/velero.md) |
