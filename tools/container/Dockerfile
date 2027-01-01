@@ -55,7 +55,7 @@ RUN set -eu; cd /tmp; a="${TARGETARCH:-amd64}"; ka=$([ "$a" = amd64 ] && echo x8
 # renovate: datasource=github-releases depName=gitleaks/gitleaks
 ARG GITLEAKS_VERSION=v8.30.1
 # renovate: datasource=github-releases depName=google/osv-scanner
-ARG OSV_SCANNER_VERSION=v2.8.0
+ARG OSV_SCANNER_VERSION=v2.8.1
 RUN set -eu; cd /tmp; a="${TARGETARCH:-amd64}"; ga=$([ "$a" = amd64 ] && echo x64 || echo "$a") \
  && v="${GITLEAKS_VERSION#v}"; f="gitleaks_${v}_linux_${ga}.tar.gz"; u="https://github.com/gitleaks/gitleaks/releases/download/${GITLEAKS_VERSION}" \
  && curl -fsSLO "$u/$f" && curl -fsSL "$u/gitleaks_${v}_checksums.txt" | grep "  $f\$" | sha256sum -c - && tar -xzf "$f" -C /usr/local/bin gitleaks \
