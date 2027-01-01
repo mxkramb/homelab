@@ -247,7 +247,7 @@ grafana:
     image:
       registry: quay.io
       repository: kiwigrid/k8s-sidecar
-      tag: 2.18.1@sha256:5ad9e6ff618ac86426de929a17837bdd049375601a74566b3fd22f1f9a6214da
+      tag: 2.20.1@sha256:3260acaa04490c2dcab11f08040cf4267ee7212a4320d8e86f608ee51078ca42
     # ConfigMaps only: by default the sidecars also watch Secrets, and their ClusterRole
     # would let Grafana read every Secret in the cluster
     dashboards:
