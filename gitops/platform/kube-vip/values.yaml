@@ -2,7 +2,7 @@
 # (ADR 0014). With a second server, cp_enable and an API address join here.
 image:
   repository: ghcr.io/kube-vip/kube-vip
-  tag: v1.2.4@sha256:dde4c0669d9058c74c69c0bc2f0122e26900e1e4b913c03577cb6e4e28083079
+  tag: v1.3.3@sha256:6ffacb684a7931640c402e41c027e3a45ec687df648eb3ade28943893248312f
 
 env:
   vip_arp: "true"
