@@ -137,6 +137,7 @@ Renovate (`renovate.json5`) keeps every pin current: 3 days wait after a release
 |---|---|
 | Prepare nodes, install k3s and Argo CD | `tools/ansible-run ansible-playbook ansible/site.yml` |
 | Check every node property | `tools/ansible-run ansible-playbook ansible/verify.yml` |
+| SSH to a node from your own shell | `ssh -o IdentitiesOnly=yes -i .secrets/ssh/homelab_ed25519 -o UserKnownHostsFile=.secrets/ssh/known_hosts -o HostKeyAlias=pi5 admin@pi5` |
 | Roll out a push without waiting for the poll | `tools/ansible-run ansible-playbook ansible/argocd-refresh.yml` |
 | Repair a broken Argo CD | [runbook](docs/runbooks/argocd-recovery.md) |
 | Repair a node after an OS update (kernel rollback, reflash) | [runbook](docs/runbooks/node-updates.md) |
